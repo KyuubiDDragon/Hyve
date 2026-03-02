@@ -32,6 +32,7 @@ sourceSets {
             root.resolve("plugins/hyve-knowledge/core/src"),
             root.resolve("plugins/hyve-knowledge/mcp-server/src"),
             root.resolve("plugins/hyve-blockbench/src"),
+            root.resolve("plugins/hyve-npc/src"),
         )
         resources.srcDirs(
             // Our merged META-INF lives here
@@ -43,6 +44,7 @@ sourceSets {
             root.resolve("plugins/hyve-mod/resources"),
             root.resolve("plugins/hyve-knowledge/resources"),
             root.resolve("plugins/hyve-blockbench/resources"),
+            root.resolve("plugins/hyve-npc/resources"),
         )
         // Exclude original per-plugin plugin.xml files — we use our merged one
         resources.filter.exclude("META-INF/plugin.xml")
@@ -56,6 +58,10 @@ sourceSets {
             root.resolve("plugins/hyve-knowledge/core/testSrc"),
             root.resolve("plugins/hyve-knowledge/mcp-server/testSrc"),
             root.resolve("plugins/hyve-blockbench/testSrc"),
+            root.resolve("plugins/hyve-npc/testSrc"),
+        )
+        resources.srcDirs(
+            root.resolve("plugins/hyve-npc/testSrc/resources"),
         )
     }
 }
