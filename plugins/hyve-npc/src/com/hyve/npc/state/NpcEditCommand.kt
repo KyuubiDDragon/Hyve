@@ -57,3 +57,59 @@ class SetRoleFieldCommand<T>(
         return SetRoleFieldCommand(fieldName, oldValue, (other as SetRoleFieldCommand<T>).newValue, setter)
     }
 }
+
+/** Add a new parameter to the role. */
+data class AddParameterCommand(
+    val name: String,
+    val parameter: com.hyve.npc.model.Parameter
+) : NpcEditCommand {
+    override val description: String get() = "Add parameter '$name'"
+    override fun execute(state: NpcRole): NpcRole =
+        state.copy(parameters = state.parameters + (name to parameter))
+    override fun undo(state: NpcRole): NpcRole =
+        state.copy(parameters = state.parameters - name)
+}
+
+/** Remove a parameter from the role. Captures the removed parameter for undo. */
+data class RemoveParameterCommand(
+    val name: String,
+    val removedParameter: com.hyve.npc.model.Parameter
+) : NpcEditCommand {
+    override val description: String get() = "Remove parameter '$name'"
+    override fun execute(state: NpcRole): NpcRole =
+        state.copy(parameters = state.parameters - name)
+    override fun undo(state: NpcRole): NpcRole =
+        state.copy(parameters = state.parameters + (name to removedParameter))
+}
+
+/** Update a parameter's value. Merge support coalesces rapid edits. */
+data class UpdateParameterCommand(
+    val name: String,
+    val oldParameter: com.hyve.npc.model.Parameter,
+    val newParameter: com.hyve.npc.model.Parameter
+) : NpcEditCommand {
+    override val description: String get() = "Update parameter '$name'"
+    override fun execute(state: NpcRole): NpcRole =
+        state.copy(parameters = state.parameters + (name to newParameter))
+    override fun undo(state: NpcRole): NpcRole =
+        state.copy(parameters = state.parameters + (name to oldParameter))
+    override fun canMergeWith(other: UndoableCommand<NpcRole>): Boolean =
+        other is UpdateParameterCommand && other.name == name
+    override fun mergeWith(other: UndoableCommand<NpcRole>): UndoableCommand<NpcRole>? {
+        if (other !is UpdateParameterCommand || other.name != name) return null
+        return copy(newParameter = other.newParameter)
+    }
+}
+
+/** Rename a parameter key. */
+data class RenameParameterCommand(
+    val oldName: String,
+    val newName: String,
+    val parameter: com.hyve.npc.model.Parameter
+) : NpcEditCommand {
+    override val description: String get() = "Rename parameter '$oldName' to '$newName'"
+    override fun execute(state: NpcRole): NpcRole =
+        state.copy(parameters = (state.parameters - oldName) + (newName to parameter))
+    override fun undo(state: NpcRole): NpcRole =
+        state.copy(parameters = (state.parameters - newName) + (oldName to parameter))
+}
