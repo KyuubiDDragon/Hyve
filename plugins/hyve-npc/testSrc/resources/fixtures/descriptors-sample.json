@@ -1,0 +1,210 @@
+[
+  {
+    "Name": "Alarm",
+    "Category": "Sensor",
+    "State": "Active",
+    "ShortDescription": "Detects nearby alarm beacons",
+    "LongDescription": "Triggers when an alarm beacon within range is activated.",
+    "Attributes": [
+      {
+        "Name": "Type",
+        "Type": "String",
+        "Required": "REQUIRED",
+        "Computable": false,
+        "ShortDescription": "Sensor type identifier",
+        "DefaultValue": "Alarm"
+      },
+      {
+        "Name": "Range",
+        "Type": "Double",
+        "Required": "REQUIRED",
+        "Computable": true,
+        "ShortDescription": "Detection range in blocks",
+        "DefaultValue": "20.0",
+        "Validator": {
+          "Type": "DoubleRange",
+          "Lower": 0.0,
+          "Upper": 100.0,
+          "RelationLower": "GreaterEqual",
+          "RelationUpper": "LessEqual"
+        }
+      }
+    ],
+    "Tags": ["detection", "beacon"]
+  },
+  {
+    "Name": "State",
+    "Category": "Sensor",
+    "State": "Active",
+    "ShortDescription": "Checks the current NPC state",
+    "LongDescription": "Evaluates true when the NPC is in the specified state.",
+    "Attributes": [
+      {
+        "Name": "Type",
+        "Type": "String",
+        "Required": "REQUIRED",
+        "Computable": false,
+        "DefaultValue": "State"
+      },
+      {
+        "Name": "State",
+        "Type": "String",
+        "Required": "REQUIRED",
+        "Computable": false,
+        "ShortDescription": "State name to check",
+        "Validator": {
+          "Type": "StringNotEmpty"
+        }
+      }
+    ],
+    "Tags": ["state"]
+  },
+  {
+    "Name": "Walk",
+    "Category": "BodyMotion",
+    "State": "Active",
+    "ShortDescription": "Walk toward a target",
+    "Attributes": [
+      {
+        "Name": "Type",
+        "Type": "String",
+        "Required": "REQUIRED",
+        "Computable": false,
+        "DefaultValue": "Walk"
+      },
+      {
+        "Name": "Speed",
+        "Type": "Double",
+        "Required": "OPTIONAL",
+        "Computable": true,
+        "ShortDescription": "Movement speed multiplier",
+        "DefaultValue": "1.0"
+      }
+    ],
+    "Tags": ["movement"]
+  },
+  {
+    "Name": "SetState",
+    "Category": "Action",
+    "State": "Active",
+    "ShortDescription": "Transitions to a new state",
+    "Attributes": [
+      {
+        "Name": "Type",
+        "Type": "String",
+        "Required": "REQUIRED",
+        "Computable": false,
+        "DefaultValue": "State"
+      },
+      {
+        "Name": "State",
+        "Type": "String",
+        "Required": "REQUIRED",
+        "Computable": false,
+        "ShortDescription": "Target state name",
+        "Validator": {
+          "Type": "StringNotEmpty"
+        }
+      }
+    ],
+    "Tags": ["state"]
+  },
+  {
+    "Name": "OldSensor",
+    "Category": "Sensor",
+    "State": "Deprecated",
+    "ShortDescription": "A deprecated sensor for testing",
+    "Attributes": [],
+    "Tags": []
+  },
+  {
+    "Name": "Seek",
+    "Category": "BodyMotion",
+    "State": "Active",
+    "ShortDescription": "Move toward detected entity",
+    "Attributes": [
+      {
+        "Name": "Type",
+        "Type": "String",
+        "Required": "REQUIRED",
+        "Computable": false,
+        "DefaultValue": "Seek"
+      },
+      {
+        "Name": "SlowDownDistance",
+        "Type": "Double",
+        "Required": "OPTIONAL",
+        "Computable": true,
+        "DefaultValue": "5.0"
+      },
+      {
+        "Name": "StopDistance",
+        "Type": "Double",
+        "Required": "OPTIONAL",
+        "Computable": true,
+        "DefaultValue": "2.0"
+      }
+    ],
+    "Tags": ["movement", "targeting"]
+  },
+  {
+    "Name": "LookAt",
+    "Category": "HeadMotion",
+    "State": "Active",
+    "ShortDescription": "Turn head toward target",
+    "Attributes": [
+      {
+        "Name": "Type",
+        "Type": "String",
+        "Required": "REQUIRED",
+        "Computable": false,
+        "DefaultValue": "LookAt"
+      }
+    ],
+    "Tags": ["head"]
+  },
+  {
+    "Name": "Attack",
+    "Category": "Action",
+    "State": "Active",
+    "ShortDescription": "Perform an attack",
+    "Attributes": [
+      {
+        "Name": "Type",
+        "Type": "String",
+        "Required": "REQUIRED",
+        "Computable": false,
+        "DefaultValue": "Attack"
+      },
+      {
+        "Name": "Damage",
+        "Type": "Double",
+        "Required": "OPTIONAL",
+        "Computable": true,
+        "DefaultValue": "5.0",
+        "Validator": {
+          "Type": "DoubleRange",
+          "Lower": 0.0,
+          "Upper": 1000.0,
+          "RelationLower": "GreaterEqual",
+          "RelationUpper": "LessEqual"
+        }
+      },
+      {
+        "Name": "DamageType",
+        "Type": "String",
+        "Required": "OPTIONAL",
+        "Computable": false,
+        "Validator": {
+          "Type": "Enum",
+          "Values": ["Physical", "Magic", "Fire", "Ice"]
+        },
+        "FlagDescriptions": [
+          { "Value": "Physical", "Description": "Standard melee damage" },
+          { "Value": "Magic", "Description": "Magical damage type" }
+        ]
+      }
+    ],
+    "Tags": ["combat"]
+  }
+]
