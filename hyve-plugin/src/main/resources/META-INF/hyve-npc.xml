@@ -1,0 +1,19 @@
+<idea-plugin>
+  <extensions defaultExtensionNs="com.intellij">
+    <!-- Text/visual split editor for NPC role JSON files -->
+    <fileEditorProvider
+        implementation="com.hyve.npc.editor.NpcTextEditorWithPreviewProvider"/>
+
+    <notificationGroup
+        id="Hyve NPC Editor"
+        displayType="BALLOON"
+        isLogByDefault="true"/>
+  </extensions>
+
+  <!-- Sync visual editor before save -->
+  <applicationListeners>
+    <listener
+        class="com.hyve.npc.editor.NpcEditorSaveHandler"
+        topic="com.intellij.openapi.fileEditor.FileDocumentManagerListener"/>
+  </applicationListeners>
+</idea-plugin>
