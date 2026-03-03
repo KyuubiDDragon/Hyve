@@ -1,61 +1,59 @@
 package com.hyve.npc.state
 
-import com.hyve.npc.model.Instruction
+import com.hyve.common.undo.UndoableCommand
 import com.hyve.npc.model.NpcRole
 
-/**
- * A reversible edit operation on an NpcRole.
- *
- * execute returns the updated role, or null if the operation cannot be applied.
- * undo returns the role before the operation, or null if it cannot be reversed.
- */
-interface NpcEditCommand {
-    fun execute(role: NpcRole): NpcRole?
-    fun undo(role: NpcRole): NpcRole?
-    fun canMergeWith(other: NpcEditCommand): Boolean = false
-    fun mergeWith(other: NpcEditCommand): NpcEditCommand? = null
-}
+/** Marker interface for all NPC editor commands. */
+sealed interface NpcEditCommand : UndoableCommand<NpcRole>
 
 /**
- * Replaces the instruction at path with a new value.
- *
- * Consecutive edits to the same path can be merged so that undo skips
- * intermediate states and returns to the original value.
+ * Replaces an instruction at [path] with a new version. Handles all in-place
+ * modifications: sensor change, action add/remove, flag toggle, property edit, etc.
+ * The caller captures old and new instruction states.
  */
 data class ReplaceInstructionCommand(
     val path: InstructionPath,
-    val oldInstruction: Instruction,
-    val newInstruction: Instruction,
-    val label: String
+    val oldInstruction: com.hyve.npc.model.Instruction,
+    val newInstruction: com.hyve.npc.model.Instruction,
+    override val description: String
 ) : NpcEditCommand {
 
-    override fun execute(role: NpcRole): NpcRole = NpcTreeOps.replace(role, path, newInstruction)
+    override fun execute(state: NpcRole): NpcRole = NpcTreeOps.replace(state, path, newInstruction)
 
-    override fun undo(role: NpcRole): NpcRole = NpcTreeOps.replace(role, path, oldInstruction)
+    override fun undo(state: NpcRole): NpcRole = NpcTreeOps.replace(state, path, oldInstruction)
 
-    override fun canMergeWith(other: NpcEditCommand): Boolean =
+    override fun canMergeWith(other: UndoableCommand<NpcRole>): Boolean =
         other is ReplaceInstructionCommand && other.path == path
 
-    override fun mergeWith(other: NpcEditCommand): NpcEditCommand? {
+    override fun mergeWith(other: UndoableCommand<NpcRole>): UndoableCommand<NpcRole>? {
         if (other !is ReplaceInstructionCommand || other.path != path) return null
-        return copy(newInstruction = other.newInstruction, label = other.label)
+        return copy(newInstruction = other.newInstruction, description = other.description)
     }
 }
 
 /**
- * Sets a single scalar field on the NpcRole via a typed setter function.
- *
- * The setter receives the role and the new value and returns the updated role.
- * oldValue and newValue are stored so undo can restore the prior state.
+ * Sets a top-level NpcRole field. The [setter] lambda applies the value to the role.
+ * Merge support coalesces rapid edits to the same field.
  */
-data class SetRoleFieldCommand<T>(
+class SetRoleFieldCommand<T>(
     val fieldName: String,
     val oldValue: T,
     val newValue: T,
-    val setter: (NpcRole, T) -> NpcRole
+    private val setter: (NpcRole, T) -> NpcRole
 ) : NpcEditCommand {
 
-    override fun execute(role: NpcRole): NpcRole = setter(role, newValue)
+    override val description: String get() = "Set $fieldName"
 
-    override fun undo(role: NpcRole): NpcRole = setter(role, oldValue)
+    override fun execute(state: NpcRole): NpcRole = setter(state, newValue)
+
+    override fun undo(state: NpcRole): NpcRole = setter(state, oldValue)
+
+    override fun canMergeWith(other: UndoableCommand<NpcRole>): Boolean =
+        other is SetRoleFieldCommand<*> && other.fieldName == fieldName
+
+    override fun mergeWith(other: UndoableCommand<NpcRole>): UndoableCommand<NpcRole>? {
+        if (other !is SetRoleFieldCommand<*> || other.fieldName != fieldName) return null
+        @Suppress("UNCHECKED_CAST")
+        return SetRoleFieldCommand(fieldName, oldValue, (other as SetRoleFieldCommand<T>).newValue, setter)
+    }
 }
