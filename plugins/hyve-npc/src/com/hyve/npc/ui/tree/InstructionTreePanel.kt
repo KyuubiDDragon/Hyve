@@ -6,6 +6,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.key.*
 import androidx.compose.ui.unit.dp
 import com.hyve.common.compose.*
@@ -31,69 +32,96 @@ fun InstructionTreePanel(
     // Flatten tree reactively
     val flatNodes = remember(role, treeState) { treeState.flatten(role) }
 
-    Column(
-        modifier = modifier
-            .fillMaxHeight()
-            .background(colors.midnight)
-            .onKeyEvent { event -> handleTreeKeyEvent(event, flatNodes, selectedPath, editorState, treeState, role) }
-    ) {
-        LazyColumn(
-            modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(vertical = HyveSpacing.xs),
-            verticalArrangement = Arrangement.spacedBy(2.dp)
+    // Drag state
+    var draggedNode by remember { mutableStateOf<FlatNode?>(null) }
+    var dragOffset by remember { mutableStateOf(Offset.Zero) }
+
+    Box(modifier = modifier.fillMaxHeight()) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(colors.midnight)
+                .onKeyEvent { event -> handleTreeKeyEvent(event, flatNodes, selectedPath, editorState, treeState, role) }
         ) {
-            // Main instructions header
-            item(key = "header-main") {
-                RootHeader("Instructions", role.instructions.size)
-            }
-
-            // Main instruction nodes
-            val mainNodes = flatNodes.filter { it.root == InstructionRoot.MAIN }
-            itemsIndexed(mainNodes, key = { _, node -> "main-${node.path}" }) { _, node ->
-                InstructionSlot(
-                    node = node,
-                    isSelected = node.path == selectedPath,
-                    onSelect = { editorState.selectInstruction(node.path) },
-                    onToggleExpand = { treeState.toggleExpanded(node.path) },
-                    modifier = Modifier.padding(horizontal = HyveSpacing.xs)
-                )
-            }
-
-            // Interaction root (if present)
-            if (role.interactionInstruction != null) {
-                item(key = "header-interaction") {
-                    Spacer(Modifier.height(HyveSpacing.sm))
-                    RootHeader("Interaction", null)
+            LazyColumn(
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(vertical = HyveSpacing.xs),
+                verticalArrangement = Arrangement.spacedBy(2.dp)
+            ) {
+                // Main instructions header
+                item(key = "header-main") {
+                    RootHeader("Instructions", role.instructions.size)
                 }
-                val interactionNodes = flatNodes.filter { it.root == InstructionRoot.INTERACTION }
-                itemsIndexed(interactionNodes, key = { _, node -> "interaction-${node.path}" }) { _, node ->
+
+                // Main instruction nodes
+                val mainNodes = flatNodes.filter { it.root == InstructionRoot.MAIN }
+                itemsIndexed(mainNodes, key = { _, node -> "main-${node.path}" }) { _, node ->
                     InstructionSlot(
                         node = node,
                         isSelected = node.path == selectedPath,
                         onSelect = { editorState.selectInstruction(node.path) },
                         onToggleExpand = { treeState.toggleExpanded(node.path) },
+                        onDragStart = { offset -> draggedNode = node; dragOffset = offset },
+                        onDrag = { offset -> dragOffset = offset },
+                        onDragEnd = {
+                            // TODO: execute move command based on drop target
+                            draggedNode = null
+                        },
                         modifier = Modifier.padding(horizontal = HyveSpacing.xs)
                     )
                 }
-            }
 
-            // Death root (if present)
-            if (role.deathInstruction != null) {
-                item(key = "header-death") {
-                    Spacer(Modifier.height(HyveSpacing.sm))
-                    RootHeader("Death", null)
+                // Interaction root (if present)
+                if (role.interactionInstruction != null) {
+                    item(key = "header-interaction") {
+                        Spacer(Modifier.height(HyveSpacing.sm))
+                        RootHeader("Interaction", null)
+                    }
+                    val interactionNodes = flatNodes.filter { it.root == InstructionRoot.INTERACTION }
+                    itemsIndexed(interactionNodes, key = { _, node -> "interaction-${node.path}" }) { _, node ->
+                        InstructionSlot(
+                            node = node,
+                            isSelected = node.path == selectedPath,
+                            onSelect = { editorState.selectInstruction(node.path) },
+                            onToggleExpand = { treeState.toggleExpanded(node.path) },
+                            onDragStart = { offset -> draggedNode = node; dragOffset = offset },
+                            onDrag = { offset -> dragOffset = offset },
+                            onDragEnd = { draggedNode = null },
+                            modifier = Modifier.padding(horizontal = HyveSpacing.xs)
+                        )
+                    }
                 }
-                val deathNodes = flatNodes.filter { it.root == InstructionRoot.DEATH }
-                itemsIndexed(deathNodes, key = { _, node -> "death-${node.path}" }) { _, node ->
-                    InstructionSlot(
-                        node = node,
-                        isSelected = node.path == selectedPath,
-                        onSelect = { editorState.selectInstruction(node.path) },
-                        onToggleExpand = { treeState.toggleExpanded(node.path) },
-                        modifier = Modifier.padding(horizontal = HyveSpacing.xs)
-                    )
+
+                // Death root (if present)
+                if (role.deathInstruction != null) {
+                    item(key = "header-death") {
+                        Spacer(Modifier.height(HyveSpacing.sm))
+                        RootHeader("Death", null)
+                    }
+                    val deathNodes = flatNodes.filter { it.root == InstructionRoot.DEATH }
+                    itemsIndexed(deathNodes, key = { _, node -> "death-${node.path}" }) { _, node ->
+                        InstructionSlot(
+                            node = node,
+                            isSelected = node.path == selectedPath,
+                            onSelect = { editorState.selectInstruction(node.path) },
+                            onToggleExpand = { treeState.toggleExpanded(node.path) },
+                            onDragStart = { offset -> draggedNode = node; dragOffset = offset },
+                            onDrag = { offset -> dragOffset = offset },
+                            onDragEnd = { draggedNode = null },
+                            modifier = Modifier.padding(horizontal = HyveSpacing.xs)
+                        )
+                    }
                 }
             }
+        }
+
+        // Drag preview overlay
+        val dragged = draggedNode
+        if (dragged != null) {
+            DragPreview(
+                instruction = dragged.instruction,
+                offset = dragOffset
+            )
         }
     }
 }

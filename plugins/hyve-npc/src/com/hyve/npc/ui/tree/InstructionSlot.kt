@@ -1,6 +1,7 @@
 package com.hyve.npc.ui.tree
 
 import androidx.compose.foundation.*
+import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.*
@@ -9,6 +10,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -28,6 +31,9 @@ fun InstructionSlot(
     isSelected: Boolean,
     onSelect: () -> Unit,
     onToggleExpand: () -> Unit,
+    onDragStart: (Offset) -> Unit = {},
+    onDrag: (Offset) -> Unit = {},
+    onDragEnd: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val colors = HyveThemeColors.colors
@@ -61,6 +67,14 @@ fun InstructionSlot(
             .background(bgColor, HyveShapes.card)
             .hoverable(interactionSource)
             .clickable { onSelect() }
+            .pointerInput(node.path) {
+                detectDragGesturesAfterLongPress(
+                    onDragStart = { offset -> onDragStart(offset) },
+                    onDrag = { change, _ -> onDrag(change.position) },
+                    onDragEnd = { onDragEnd() },
+                    onDragCancel = { onDragEnd() }
+                )
+            }
             .padding(vertical = HyveSpacing.xs),
         verticalAlignment = Alignment.CenterVertically
     ) {
