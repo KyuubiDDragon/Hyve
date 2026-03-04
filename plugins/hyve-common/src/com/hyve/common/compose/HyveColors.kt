@@ -50,6 +50,14 @@ object HyveColors {
     val KindAnchor = Color(0xFF22D3EE)    // cyan — anchor properties
     val KindTuple = Color(0xFFC084FC)     // violet — tuple properties
 
+    // NPC Category Colors
+    val NpcSensor = Color(0xFF7091F0)
+    val NpcAction = Color(0xFFCC3361)
+    val NpcBodyMotion = Color(0xFF00E7B6)
+    val NpcHeadMotion = Color(0xFFB08CE0)
+    val NpcReference = Color(0xFFEAB934)
+    val NpcOutcome = Color(0xFFE0A060)
+
     // Canvas Colors
     val CanvasBg = Color(0xFF0A0A12)
     val CanvasBorder = Color(0xFF2D2D44)
@@ -99,6 +107,14 @@ object HyveColorsLight {
     val KindAnchor = Color(0xFF0891B2)    // cyan
     val KindTuple = Color(0xFF9333EA)     // violet
 
+    // NPC Category Colors (darkened for light backgrounds)
+    val NpcSensor = Color(0xFF5070D0)
+    val NpcAction = Color(0xFFB02850)
+    val NpcBodyMotion = Color(0xFF00B890)
+    val NpcHeadMotion = Color(0xFF8A6BB8)
+    val NpcReference = Color(0xFFC89A20)
+    val NpcOutcome = Color(0xFFC08840)
+
     // Canvas Colors (light mode)
     val CanvasBg = Color(0xFFE8E8EE)
     val CanvasBorder = Color(0xFFB8B8C8)
@@ -134,6 +150,12 @@ fun darkColors() = HyveExtendedColors(
     kindColor = HyveColors.KindColor,
     kindAnchor = HyveColors.KindAnchor,
     kindTuple = HyveColors.KindTuple,
+    npcSensor = HyveColors.NpcSensor,
+    npcAction = HyveColors.NpcAction,
+    npcBodyMotion = HyveColors.NpcBodyMotion,
+    npcHeadMotion = HyveColors.NpcHeadMotion,
+    npcReference = HyveColors.NpcReference,
+    npcOutcome = HyveColors.NpcOutcome,
     canvasBg = HyveColors.CanvasBg,
     canvasBorder = HyveColors.CanvasBorder,
     canvasGrid = HyveColors.CanvasGrid,
@@ -168,6 +190,12 @@ fun lightColors() = HyveExtendedColors(
     kindColor = HyveColorsLight.KindColor,
     kindAnchor = HyveColorsLight.KindAnchor,
     kindTuple = HyveColorsLight.KindTuple,
+    npcSensor = HyveColorsLight.NpcSensor,
+    npcAction = HyveColorsLight.NpcAction,
+    npcBodyMotion = HyveColorsLight.NpcBodyMotion,
+    npcHeadMotion = HyveColorsLight.NpcHeadMotion,
+    npcReference = HyveColorsLight.NpcReference,
+    npcOutcome = HyveColorsLight.NpcOutcome,
     canvasBg = HyveColorsLight.CanvasBg,
     canvasBorder = HyveColorsLight.CanvasBorder,
     canvasGrid = HyveColorsLight.CanvasGrid,
@@ -216,6 +244,14 @@ data class HyveExtendedColors(
     val kindColor: Color = HyveColors.KindColor,
     val kindAnchor: Color = HyveColors.KindAnchor,
     val kindTuple: Color = HyveColors.KindTuple,
+
+    // NPC Category Colors
+    val npcSensor: Color = HyveColors.NpcSensor,
+    val npcAction: Color = HyveColors.NpcAction,
+    val npcBodyMotion: Color = HyveColors.NpcBodyMotion,
+    val npcHeadMotion: Color = HyveColors.NpcHeadMotion,
+    val npcReference: Color = HyveColors.NpcReference,
+    val npcOutcome: Color = HyveColors.NpcOutcome,
 
     // Canvas Colors
     val canvasBg: Color = HyveColors.CanvasBg,
