@@ -1,13 +1,10 @@
 package com.hyve.npc.editor
 
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
 import com.hyve.common.compose.HyveComposeFileEditorWithContext
+import com.hyve.npc.descriptor.TypeRegistry
 import com.hyve.npc.state.NpcEditorState
+import com.hyve.npc.ui.NpcEditorContent
 import com.intellij.openapi.application.ApplicationManager
 import com.intellij.openapi.diagnostic.Logger
 import com.intellij.openapi.editor.event.DocumentEvent
@@ -15,7 +12,6 @@ import com.intellij.openapi.editor.event.DocumentListener
 import com.intellij.openapi.fileEditor.FileDocumentManager
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.vfs.VirtualFile
-import org.jetbrains.jewel.ui.component.Text
 import java.beans.PropertyChangeListener
 import java.beans.PropertyChangeSupport
 
@@ -34,6 +30,13 @@ class NpcVisualEditor(
 ) : HyveComposeFileEditorWithContext(project, file) {
 
     val editorState = NpcEditorState()
+    private val typeRegistry: TypeRegistry = try {
+        val descriptorJson = javaClass.classLoader.getResource("npc_descriptors.json")?.readText()
+        if (descriptorJson != null) TypeRegistry.fromJson(descriptorJson) else TypeRegistry.empty()
+    } catch (e: Exception) {
+        LOG.warn("Failed to load npc_descriptors.json", e)
+        TypeRegistry.empty()
+    }
     private val documentSync = NpcDocumentSync()
     private val propertyChangeSupport = PropertyChangeSupport(this)
     private var suppressDocumentSync = false
@@ -47,20 +50,10 @@ class NpcVisualEditor(
 
     @Composable
     override fun EditorContent() {
-        val isLoading by editorState.isLoading
-        val error by editorState.error
-        val role by editorState.role
-
-        Box(
-            modifier = Modifier.fillMaxSize(),
-            contentAlignment = Alignment.Center
-        ) {
-            when {
-                isLoading -> Text("Loading NPC role...")
-                error != null -> Text("Error: $error")
-                role != null -> Text("NPC Role: ${role!!.type.jsonName} (visual editor placeholder)")
-            }
-        }
+        NpcEditorContent(
+            editorState = editorState,
+            typeRegistry = typeRegistry
+        )
     }
 
     /**
