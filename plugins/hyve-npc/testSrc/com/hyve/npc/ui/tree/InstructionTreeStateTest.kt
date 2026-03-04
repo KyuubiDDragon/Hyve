@@ -111,4 +111,42 @@ class InstructionTreeStateTest {
         state.clearStalePaths(role)
         assertFalse(state.isExpanded(stalePath))
     }
+
+    @Test
+    fun `flatten deep nesting with mixed expansion`() {
+        val deep = NpcRole(
+            type = RoleType.ABSTRACT,
+            instructions = listOf(
+                Instruction(name = "L0", instructions = listOf(
+                    Instruction(name = "L1", instructions = listOf(
+                        Instruction(name = "L2")
+                    ))
+                ))
+            )
+        )
+        val state = InstructionTreeState()
+        // Expand L0 only
+        state.toggleExpanded(InstructionPath(InstructionRoot.MAIN, listOf(0)))
+
+        val nodes = state.flatten(deep)
+        assertEquals(2, nodes.size) // L0 (expanded) + L1 (collapsed)
+        assertEquals(0, nodes[0].depth)
+        assertEquals(1, nodes[1].depth)
+        assertTrue(nodes[1].hasChildren)
+        assertFalse(nodes[1].isExpanded)
+
+        // Now expand L1
+        state.toggleExpanded(InstructionPath(InstructionRoot.MAIN, listOf(0, 0)))
+        val nodes2 = state.flatten(deep)
+        assertEquals(3, nodes2.size) // L0 + L1 + L2
+        assertEquals(2, nodes2[2].depth)
+        assertFalse(nodes2[2].hasChildren)
+    }
+
+    @Test
+    fun `flatten empty role produces empty list`() {
+        val emptyRole = NpcRole(type = RoleType.ABSTRACT)
+        val state = InstructionTreeState()
+        assertTrue(state.flatten(emptyRole).isEmpty())
+    }
 }
