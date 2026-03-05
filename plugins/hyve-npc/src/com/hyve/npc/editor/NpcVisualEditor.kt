@@ -52,7 +52,15 @@ class NpcVisualEditor(
     override fun EditorContent() {
         NpcEditorContent(
             editorState = editorState,
-            typeRegistry = typeRegistry
+            typeRegistry = typeRegistry,
+            onOpenFile = { path ->
+                val vFile = com.intellij.openapi.vfs.LocalFileSystem.getInstance()
+                    .findFileByNioFile(path)
+                if (vFile != null) {
+                    com.intellij.openapi.fileEditor.FileEditorManager.getInstance(project)
+                        .openFile(vFile, true)
+                }
+            }
         )
     }
 
