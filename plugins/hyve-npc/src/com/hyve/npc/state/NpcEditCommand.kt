@@ -4,7 +4,10 @@ import com.hyve.common.undo.UndoableCommand
 import com.hyve.npc.model.NpcRole
 
 /** Marker interface for all NPC editor commands. */
-sealed interface NpcEditCommand : UndoableCommand<NpcRole>
+sealed interface NpcEditCommand : UndoableCommand<NpcRole> {
+    /** The instruction path affected by this command, or null for role-level changes. */
+    val affectedPath: InstructionPath? get() = null
+}
 
 /**
  * Replaces an instruction at [path] with a new version. Handles all in-place
@@ -17,6 +20,8 @@ data class ReplaceInstructionCommand(
     val newInstruction: com.hyve.npc.model.Instruction,
     override val description: String
 ) : NpcEditCommand {
+
+    override val affectedPath: InstructionPath get() = path
 
     override fun execute(state: NpcRole): NpcRole = NpcTreeOps.replace(state, path, newInstruction)
 

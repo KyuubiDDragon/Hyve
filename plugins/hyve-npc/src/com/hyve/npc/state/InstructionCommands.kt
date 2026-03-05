@@ -11,6 +11,7 @@ data class InsertInstructionCommand(
     val instruction: Instruction
 ) : NpcEditCommand {
 
+    override val affectedPath: InstructionPath get() = parentPath.child(index)
     override val description: String get() = "Add instruction"
 
     override fun execute(state: NpcRole): NpcRole =
@@ -32,6 +33,7 @@ data class RemoveInstructionCommand(
     val removedInstruction: Instruction
 ) : NpcEditCommand {
 
+    override val affectedPath: InstructionPath? get() = path.parent
     override val description: String get() = "Remove instruction"
 
     override fun execute(state: NpcRole): NpcRole =
