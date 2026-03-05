@@ -84,11 +84,12 @@ fun NpcEditorContent(
 
                 Box(Modifier.width(1.dp).fillMaxHeight().background(colors.slate))
 
-                // Right: Properties + Palette tabs
+                // Right: Properties + Palette + States + Issues tabs
                 RightSidebarTabs(
                     role = role!!,
                     editorState = editorState,
                     typeRegistry = typeRegistry,
+                    treeState = treeState,
                     modifier = Modifier.width(300.dp)
                 )
             }
