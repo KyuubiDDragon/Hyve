@@ -15,9 +15,12 @@ import com.hyve.npc.model.Instruction
 import com.hyve.npc.model.NpcRole
 import com.hyve.npc.state.*
 import com.hyve.npc.ui.components.BreadcrumbBar
+import com.hyve.npc.ui.canvas.StateFlowCanvas
 import com.hyve.npc.ui.tree.InstructionTreePanel
 import com.hyve.npc.ui.tree.InstructionTreeState
 import org.jetbrains.jewel.ui.component.Text
+
+enum class CenterView { INSTRUCTIONS, STATE_GRAPH }
 
 enum class TemplateTab(val label: String) {
     INSTRUCTIONS("Instructions"),
@@ -41,11 +44,54 @@ fun TemplateEditor(
 ) {
     val colors = HyveThemeColors.colors
     var activeTab by remember { mutableStateOf(TemplateTab.INSTRUCTIONS) }
+    var centerView by remember { mutableStateOf(CenterView.INSTRUCTIONS) }
     val selectedPath by editorState.selectedPath
     val discoveredStates by editorState.discoveredStates
     val availableParameters = remember(role) { role.parameters.keys }
 
     Column(modifier = modifier.fillMaxSize()) {
+        // View toggle (Instructions vs State Graph)
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(colors.midnight)
+                .padding(horizontal = HyveSpacing.sm, vertical = HyveSpacing.xs),
+            horizontalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            for (view in CenterView.entries) {
+                val label = when (view) {
+                    CenterView.INSTRUCTIONS -> "Instructions"
+                    CenterView.STATE_GRAPH -> "State Graph"
+                }
+                val isActive = view == centerView
+                Text(
+                    text = label,
+                    style = HyveTypography.caption,
+                    fontWeight = if (isActive) FontWeight.Bold else FontWeight.Normal,
+                    color = if (isActive) colors.textPrimary else colors.textSecondary,
+                    modifier = Modifier
+                        .clickable { centerView = view }
+                        .background(if (isActive) colors.deepNight else colors.midnight)
+                        .padding(horizontal = HyveSpacing.smd, vertical = HyveSpacing.xs)
+                )
+            }
+        }
+
+        when (centerView) {
+            CenterView.STATE_GRAPH -> {
+                StateFlowCanvas(
+                    role = role,
+                    editorState = editorState,
+                    typeRegistry = typeRegistry,
+                    onNavigateToInstruction = { path ->
+                        editorState.selectInstruction(path)
+                        treeState.expandTo(path)
+                    },
+                    onSwitchToInstructions = { centerView = CenterView.INSTRUCTIONS },
+                    modifier = Modifier.fillMaxSize()
+                )
+            }
+            CenterView.INSTRUCTIONS -> {
         // Tab bar
         Row(
             modifier = Modifier
@@ -202,5 +248,7 @@ fun TemplateEditor(
                 }
             }
         }
+            } // CenterView.INSTRUCTIONS
+        } // when (centerView)
     }
 }
