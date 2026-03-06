@@ -158,6 +158,10 @@ object HytaleInstallPath {
         return dataRoot()?.resolve("Server/Mods")
     }
 
+    fun npcRolesPath(): Path? {
+        return dataRoot()?.resolve("Server/NPC/Roles")
+    }
+
     // ── Seed file import ────────────────────────────────────────
 
     /**
