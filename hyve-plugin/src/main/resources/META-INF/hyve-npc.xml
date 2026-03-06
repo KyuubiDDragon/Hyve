@@ -11,6 +11,9 @@
 
     <applicationService
         serviceImplementation="com.hyve.npc.settings.NpcSettings"/>
+
+    <editorNotificationProvider
+        implementation="com.hyve.npc.editor.NpcSetupNotificationProvider"/>
   </extensions>
 
   <!-- Sync visual editor before save -->
