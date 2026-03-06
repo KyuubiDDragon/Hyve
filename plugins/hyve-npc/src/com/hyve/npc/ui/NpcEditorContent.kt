@@ -7,9 +7,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.hyve.common.compose.*
-import com.hyve.common.settings.HytaleInstallPath
 import com.hyve.npc.descriptor.TypeRegistry
-import com.hyve.npc.editor.NpcRolesPath
+import com.hyve.npc.settings.NpcSettings
 import com.hyve.npc.model.NpcRole
 import com.hyve.npc.model.RoleType
 import com.hyve.npc.state.NpcEditorState
@@ -41,7 +40,7 @@ fun NpcEditorContent(
     val fileTreeState = remember { FileTreeState() }
 
     LaunchedEffect(Unit) {
-        val rolesDir = NpcRolesPath.resolveFrom(HytaleInstallPath.get())
+        val rolesDir = NpcSettings.getInstance().resolveRolesDirectory()
         if (rolesDir != null) {
             fileTreeState.loadTree(rolesDir)
         }
@@ -65,7 +64,7 @@ fun NpcEditorContent(
                     fileTreeState = fileTreeState,
                     onFileSelected = { path -> onOpenFile?.invoke(path) },
                     onRefresh = {
-                        val rolesDir = NpcRolesPath.resolveFrom(HytaleInstallPath.get())
+                        val rolesDir = NpcSettings.getInstance().resolveRolesDirectory()
                         if (rolesDir != null) fileTreeState.loadTree(rolesDir)
                     },
                     modifier = Modifier.width(220.dp)
