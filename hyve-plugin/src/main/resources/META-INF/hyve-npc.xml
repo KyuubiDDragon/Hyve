@@ -8,6 +8,9 @@
         id="Hyve NPC Editor"
         displayType="BALLOON"
         isLogByDefault="true"/>
+
+    <applicationService
+        serviceImplementation="com.hyve.npc.settings.NpcSettings"/>
   </extensions>
 
   <!-- Sync visual editor before save -->
