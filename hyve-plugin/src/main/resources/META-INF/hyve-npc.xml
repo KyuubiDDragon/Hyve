@@ -19,4 +19,14 @@
         class="com.hyve.npc.editor.NpcEditorSaveHandler"
         topic="com.intellij.openapi.fileEditor.FileDocumentManagerListener"/>
   </applicationListeners>
+
+  <actions>
+    <action id="HyveNpc.NewNpcFile"
+        class="com.hyve.npc.actions.NewNpcFileAction"
+        text="New NPC Role File"
+        description="Create a new Hytale NPC role file">
+      <add-to-group group-id="HytaleNewGroup"/>
+      <add-to-group group-id="ToolsMenu" anchor="last"/>
+    </action>
+  </actions>
 </idea-plugin>
