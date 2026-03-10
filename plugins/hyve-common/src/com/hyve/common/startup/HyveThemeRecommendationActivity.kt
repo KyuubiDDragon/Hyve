@@ -2,7 +2,6 @@
 package com.hyve.common.startup
 
 import com.intellij.ide.ui.LafManager
-import com.intellij.ide.ui.laf.UiThemeProviderListManager
 import com.intellij.ide.util.PropertiesComponent
 import com.intellij.notification.Notification
 import com.intellij.notification.NotificationAction
@@ -43,7 +42,7 @@ class HyveThemeRecommendationActivity : ProjectActivity {
         // If Hyve Dark is active but the user never chose it, the platform auto-applied it.
         // Revert to Darcula (our parentTheme).
         if (laf.currentUIThemeLookAndFeel?.id == HYVE_THEME_ID) {
-            val darcula = UiThemeProviderListManager.getInstance().findThemeById("Darcula")
+            val darcula = laf.installedThemes.find { it.id == "Darcula" }
             if (darcula != null) {
                 withContext(Dispatchers.EDT) {
                     laf.setCurrentLookAndFeel(darcula, true)
@@ -56,7 +55,7 @@ class HyveThemeRecommendationActivity : ProjectActivity {
         if (props.getBoolean(DECLINED_KEY, false)) return
 
         // Show a one-time recommendation balloon
-        val hyveTheme = UiThemeProviderListManager.getInstance().findThemeById(HYVE_THEME_ID)
+        val hyveTheme = laf.installedThemes.find { it.id == HYVE_THEME_ID }
             ?: return
 
         val notification = NotificationGroupManager.getInstance()

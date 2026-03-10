@@ -1,5 +1,3 @@
-@file:Suppress("DEPRECATION")
-
 package com.hyve.ui.components.validation
 
 import androidx.compose.animation.AnimatedVisibility
@@ -15,9 +13,6 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalClipboardManager
-import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -25,6 +20,8 @@ import androidx.compose.ui.input.pointer.PointerButton
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.onPointerEvent
 import androidx.compose.ui.unit.dp
+import com.intellij.openapi.ide.CopyPasteManager
+import java.awt.datatransfer.StringSelection
 import com.hyve.common.compose.HyveShapes
 import com.hyve.common.compose.HyveSpacing
 import com.hyve.common.compose.HyveThemeColors
@@ -52,7 +49,6 @@ import org.jetbrains.jewel.ui.icons.AllIconsKeys
  *
  * Clicking on an item selects the associated element on the canvas.
  */
-@Suppress("DEPRECATION")
 @Composable
 fun ValidationPanel(
     state: ValidationPanelState,
@@ -62,7 +58,6 @@ fun ValidationPanel(
     val colors = HyveThemeColors.colors
     var isExpanded by remember { mutableStateOf(false) }
     var showHeaderContextMenu by remember { mutableStateOf(false) }
-    val clipboardManager = LocalClipboardManager.current
 
     // Count issues
     val failedTextures = state.failedTextureCount
@@ -101,7 +96,7 @@ fun ValidationPanel(
                         selectableItem(
                             selected = false,
                             onClick = {
-                                clipboardManager.setText(AnnotatedString(state.toFullClipboardText()))
+                                CopyPasteManager.getInstance().setContents(StringSelection(state.toFullClipboardText()))
                                 showHeaderContextMenu = false
                             }
                         ) {
@@ -348,7 +343,6 @@ private fun ValidationPanelContent(
     val tabs = listOf("Textures", "Variables", "Imports", "Warnings")
     var showTabContextMenu by remember { mutableStateOf(false) }
     var contextMenuTab by remember { mutableStateOf(0) }
-    val clipboardManager = LocalClipboardManager.current
 
     Column(
         modifier = Modifier
@@ -420,7 +414,7 @@ private fun ValidationPanelContent(
                             3 -> state.warningsToClipboardText()
                             else -> ""
                         }
-                        clipboardManager.setText(AnnotatedString(text))
+                        CopyPasteManager.getInstance().setContents(StringSelection(text))
                         showTabContextMenu = false
                     }
                 ) {
@@ -518,7 +512,6 @@ private fun TextureStatusRow(
 ) {
     val colors = HyveThemeColors.colors
     var showContextMenu by remember { mutableStateOf(false) }
-    val clipboardManager = LocalClipboardManager.current
 
     val statusColor = when (texture.status) {
         AssetLoadStatus.LOADED -> colors.success
@@ -628,7 +621,7 @@ private fun TextureStatusRow(
                 selectableItem(
                     selected = false,
                     onClick = {
-                        clipboardManager.setText(AnnotatedString(texture.toClipboardText()))
+                        CopyPasteManager.getInstance().setContents(StringSelection(texture.toClipboardText()))
                         showContextMenu = false
                     }
                 ) {
@@ -680,7 +673,6 @@ private fun VariableStatusList(state: ValidationPanelState) {
 private fun VariableStatusRow(variable: VariableStatus) {
     val colors = HyveThemeColors.colors
     var showContextMenu by remember { mutableStateOf(false) }
-    val clipboardManager = LocalClipboardManager.current
     val isResolved = variable.isResolved
     val color = if (isResolved) colors.success else JewelTheme.globalColors.text.error
 
@@ -753,7 +745,7 @@ private fun VariableStatusRow(variable: VariableStatus) {
                 selectableItem(
                     selected = false,
                     onClick = {
-                        clipboardManager.setText(AnnotatedString(variable.toClipboardText()))
+                        CopyPasteManager.getInstance().setContents(StringSelection(variable.toClipboardText()))
                         showContextMenu = false
                     }
                 ) {
@@ -805,7 +797,6 @@ private fun ImportStatusList(state: ValidationPanelState) {
 private fun ImportStatusRow(import: ImportStatus) {
     val colors = HyveThemeColors.colors
     var showContextMenu by remember { mutableStateOf(false) }
-    val clipboardManager = LocalClipboardManager.current
     val isResolved = import.isResolved
     val color = if (isResolved) colors.success else JewelTheme.globalColors.text.error
 
@@ -892,7 +883,7 @@ private fun ImportStatusRow(import: ImportStatus) {
                 selectableItem(
                     selected = false,
                     onClick = {
-                        clipboardManager.setText(AnnotatedString(import.toClipboardText()))
+                        CopyPasteManager.getInstance().setContents(StringSelection(import.toClipboardText()))
                         showContextMenu = false
                     }
                 ) {
@@ -944,7 +935,6 @@ private fun WarningsList(state: ValidationPanelState) {
 private fun WarningRow(warning: String) {
     val colors = HyveThemeColors.colors
     var showContextMenu by remember { mutableStateOf(false) }
-    val clipboardManager = LocalClipboardManager.current
 
     Box {
         Box(
@@ -995,7 +985,7 @@ private fun WarningRow(warning: String) {
                 selectableItem(
                     selected = false,
                     onClick = {
-                        clipboardManager.setText(AnnotatedString(warning))
+                        CopyPasteManager.getInstance().setContents(StringSelection(warning))
                         showContextMenu = false
                     }
                 ) {

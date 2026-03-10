@@ -2,7 +2,11 @@
 package com.hyve.ui.parser
 
 import com.hyve.ui.core.domain.elements.AUTO_ID_PREFIX
+import com.hyve.ui.core.domain.elements.UIElement
 import com.hyve.ui.core.domain.elements.assignAutoIds
+import com.hyve.ui.core.domain.properties.PropertyMap
+import com.hyve.ui.core.id.ElementId
+import com.hyve.ui.core.id.ElementType
 import com.hyve.ui.core.result.Result
 import com.hyve.ui.exporter.UIExporter
 import org.assertj.core.api.Assertions.assertThat
@@ -87,22 +91,17 @@ class RootElementBehaviorTest {
 
     @Test
     fun `new UI file template produces single root - no wrapper`() {
-        // This is the template from NewUIFileAction
+        // This is the template from NewUIFileAction — unnamed Group, no forced ID
         val source = """
-            // New Hytale UI File
-            // Created with Hyve IDE
-
-            Group #Root {
+            Group {
                 Anchor: (Left: 0, Top: 0, Width: 100%, Height: 100%);
-
-                // Add your UI elements here
             }
         """.trimIndent()
         val doc = parseDoc(source)
 
         // Must be the Group itself, not a synthetic Root wrapping it
         assertThat(doc.root.type.value).isEqualTo("Group")
-        assertThat(doc.root.id?.value).isEqualTo("Root")
+        assertThat(doc.root.id).isNull()
     }
 
     // --- Multiple elements: wrapped in Root ---
@@ -221,6 +220,73 @@ class RootElementBehaviorTest {
         assertThat(doc.root.children).hasSize(2)
         assertThat(reparsed.root.type.value).isEqualTo("Root")
         assertThat(reparsed.root.children).hasSize(2)
+    }
+
+    // --- New template round-trip ---
+
+    @Test
+    fun `new file template round-trips correctly`() {
+        val source = """
+            Group {
+                Anchor: (Left: 0, Top: 0, Width: 100%, Height: 100%);
+            }
+        """.trimIndent()
+
+        val doc = parseDoc(source)
+        val exported = export(doc)
+        val reparsed = parseDoc(exported)
+
+        assertThat(doc.root.type.value).isEqualTo("Group")
+        assertThat(doc.root.id).isNull()
+        assertThat(reparsed.root.type.value).isEqualTo("Group")
+        assertThat(reparsed.root.id).isNull()
+
+        // Should not contain a synthetic Root wrapper
+        assertThat(exported.lines().none { it.trimStart().startsWith("Root {") }).isTrue()
+    }
+
+    @Test
+    fun `empty file round-trips as empty`() {
+        val source = ""
+        val doc = parseDoc(source)
+        val exported = export(doc)
+
+        // Empty synthetic Root exports to just whitespace/newline
+        assertThat(exported.trim()).isEmpty()
+
+        // Re-parse the export — still produces empty synthetic Root
+        val reparsed = parseDoc(exported)
+        assertThat(reparsed.root.type.value).isEqualTo("Root")
+        assertThat(reparsed.root.children).isEmpty()
+    }
+
+    @Test
+    fun `element added to empty synthetic Root exports as top-level element`() {
+        // Simulate what happens when a user drops an element onto an empty canvas:
+        // the parser creates a synthetic Root, and the element is added as its child.
+        val source = ""
+        val doc = parseDoc(source)
+
+        // Synthetic Root wraps the empty file
+        assertThat(doc.root.type.value).isEqualTo("Root")
+
+        // Manually add a child (simulates CanvasState.addElement to root)
+        val child = UIElement(
+            type = ElementType("Group"),
+            id = ElementId("MyPanel"),
+            properties = PropertyMap.empty(),
+            children = emptyList()
+        )
+        val withChild = doc.copy(root = doc.root.copy(children = listOf(child)))
+
+        // Export should produce the child as a top-level element (synthetic Root stripped)
+        val exported = export(withChild)
+        assertThat(exported.trim()).isEqualTo("Group #MyPanel {\n}")
+
+        // Round-trip: re-parse should have Group as root directly (single element)
+        val reparsed = parseDoc(exported)
+        assertThat(reparsed.root.type.value).isEqualTo("Group")
+        assertThat(reparsed.root.id?.value).isEqualTo("MyPanel")
     }
 
     // --- Helpers ---

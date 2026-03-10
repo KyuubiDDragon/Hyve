@@ -72,17 +72,12 @@ class UIExporter(
                 }
             }
 
-            // Export root element — unwrap editor/synthetic root wrappers.
-            // The parser creates a synthetic Root (type="Root") for multi-element files,
-            // and the editor uses Group #Root as its canvas root container.
-            // Both should be unwrapped so only the user's elements are exported.
-            // Group #Root is only unwrapped when it has children; a childless
-            // Group #Root is a valid authored element and must be preserved.
+            // Export root element — unwrap the parser's synthetic Root wrapper only.
+            // The parser creates a synthetic Root (type="Root") for multi-element files;
+            // that wrapper has no authored counterpart and must be stripped on export.
+            // A user-authored Group #Root is real content and must be preserved.
             val isSyntheticRoot = document.root.type.value == "Root"
-            val isEditorRoot = document.root.type.value == "Group" &&
-                document.root.id?.value == "Root" &&
-                document.root.children.isNotEmpty()
-            if (isSyntheticRoot || isEditorRoot) {
+            if (isSyntheticRoot) {
                 exportChildren(document.root.children, formatter)
             } else {
                 exportElement(document.root, formatter)

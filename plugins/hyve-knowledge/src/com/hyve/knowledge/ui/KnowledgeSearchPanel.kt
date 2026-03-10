@@ -33,6 +33,7 @@ import com.hyve.knowledge.core.search.SearchResult
 import com.hyve.knowledge.settings.KnowledgeSettings
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import com.intellij.openapi.application.ApplicationManager
 import java.io.File
@@ -338,18 +339,19 @@ private fun AnimatedSearchingState() {
     }
 }
 
+@OptIn(kotlinx.coroutines.DelicateCoroutinesApi::class)
 private fun openFileAtLine(project: Project, filePath: String, line: Int, corpus: String = "code") {
     // Resolve VFS off-EDT (slow VFS traversal is prohibited on the event dispatch thread),
     // then switch to EDT only for editor open + caret navigation.
-    ApplicationManager.getApplication().executeOnPooledThread {
-        val vf = com.intellij.openapi.application.ReadAction.compute<com.intellij.openapi.vfs.VirtualFile?, Throwable> {
+    kotlinx.coroutines.GlobalScope.launch(Dispatchers.Default) {
+        val vf = com.intellij.openapi.application.readAction {
             when (corpus) {
                 "gamedata" -> resolveGamedataFile(filePath)
                 else -> LocalFileSystem.getInstance().findFileByPath(filePath)
             }
-        } ?: return@executeOnPooledThread
+        } ?: return@launch
 
-        ApplicationManager.getApplication().invokeLater {
+        withContext(Dispatchers.Main) {
             val editors = FileEditorManager.getInstance(project).openFile(vf, true)
             // For offline docs, show preview-only (no raw markdown source)
             if (corpus == "docs") {

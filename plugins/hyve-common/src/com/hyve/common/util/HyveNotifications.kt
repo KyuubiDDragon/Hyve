@@ -107,14 +107,6 @@ object HyveNotifications {
         }
 
         /**
-         * Adds a "Don't show again" action that will disable this notification type.
-         * @param project The project context, or null for application-wide suppression.
-         */
-        fun dontShowAgain(project: Project? = null) {
-            notification.setDoNotAskFor(project)
-        }
-
-        /**
          * Sets whether the notification should be logged.
          */
         fun important() {

@@ -24,7 +24,7 @@ class BlockbenchBridge(
     private val log = Logger.getInstance(BlockbenchBridge::class.java)
 
     // Pre-allocate ALL JS queries before the browser loads any page
-    private val saveQuery = JBCefJSQuery.create(browser).apply {
+    private val saveQuery = JBCefJSQuery.create(browser as com.intellij.ui.jcef.JBCefBrowserBase).apply {
         addHandler { json ->
             ApplicationManager.getApplication().invokeLater {
                 WriteCommandAction.runWriteCommandAction(project) {
@@ -36,14 +36,14 @@ class BlockbenchBridge(
         }
     }
 
-    private val changeQuery = JBCefJSQuery.create(browser).apply {
+    private val changeQuery = JBCefJSQuery.create(browser as com.intellij.ui.jcef.JBCefBrowserBase).apply {
         addHandler { _ ->
             onModifiedChanged(true)
             JBCefJSQuery.Response(null, 0, null)
         }
     }
 
-    private val fpsQuery = JBCefJSQuery.create(browser).apply {
+    private val fpsQuery = JBCefJSQuery.create(browser as com.intellij.ui.jcef.JBCefBrowserBase).apply {
         addHandler { fpsStr ->
             val fps = fpsStr.toIntOrNull()?.coerceIn(1, 360) ?: 60
             log.info("Syncing JCEF frame rate to Blockbench FPS Limit: $fps")
@@ -52,7 +52,7 @@ class BlockbenchBridge(
         }
     }
 
-    private val pluginReadyQuery = JBCefJSQuery.create(browser).apply {
+    private val pluginReadyQuery = JBCefJSQuery.create(browser as com.intellij.ui.jcef.JBCefBrowserBase).apply {
         addHandler { _ ->
             log.info("Hytale plugin loaded, injecting bridge and loading model")
             injectBridge()
@@ -61,7 +61,7 @@ class BlockbenchBridge(
         }
     }
 
-    private val readyQuery = JBCefJSQuery.create(browser).apply {
+    private val readyQuery = JBCefJSQuery.create(browser as com.intellij.ui.jcef.JBCefBrowserBase).apply {
         addHandler { _ ->
             log.info("Blockbench ready, injecting Hytale plugin")
             injectHytalePlugin()

@@ -2,8 +2,8 @@
 package com.hyve.ui.bridge
 
 import com.intellij.openapi.application.ApplicationManager
+import com.intellij.openapi.application.EDT
 import com.intellij.openapi.application.readAction
-import com.intellij.openapi.application.writeAction
 import com.intellij.openapi.vfs.VirtualFile
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -34,8 +34,12 @@ object VirtualFileBridge {
     /**
      * Write content to file asynchronously.
      */
-    suspend fun writeContent(file: VirtualFile, content: String) = writeAction {
-        file.setBinaryContent(content.toByteArray(StandardCharsets.UTF_8))
+    suspend fun writeContent(file: VirtualFile, content: String) {
+        withContext(Dispatchers.EDT) {
+            ApplicationManager.getApplication().runWriteAction {
+                file.setBinaryContent(content.toByteArray(StandardCharsets.UTF_8))
+            }
+        }
     }
 
     /**

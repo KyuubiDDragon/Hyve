@@ -8,6 +8,7 @@ import com.intellij.openapi.application.runWriteAction
 import com.intellij.openapi.fileEditor.FileEditorManager
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.ui.Messages
+import com.intellij.openapi.project.guessProjectDir
 import com.intellij.openapi.vfs.VirtualFile
 import com.intellij.psi.PsiDirectory
 import com.intellij.psi.PsiManager
@@ -76,21 +77,17 @@ class NewUIFileAction : HyveProjectAction(
         }
 
         // Fall back to project base path
-        return project.baseDir
+        return project.guessProjectDir()
     }
 
     companion object {
         /**
          * Default template for a new .ui file.
+         * Uses an unnamed Group so users can set their own ID and type.
          */
         private val DEFAULT_UI_TEMPLATE = """
-            // New Hytale UI File
-            // Created with Hyve IDE
-
-            Group #Root {
+            Group {
                 Anchor: (Left: 0, Top: 0, Width: 100%, Height: 100%);
-
-                // Add your UI elements here
             }
         """.trimIndent()
     }
