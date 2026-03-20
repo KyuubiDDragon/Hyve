@@ -14,6 +14,7 @@ import com.hyve.knowledge.index.IndexerTask
 import com.hyve.knowledge.settings.KnowledgeSettings
 import com.intellij.notification.Notification
 import com.intellij.notification.NotificationAction
+import com.intellij.openapi.roots.AdditionalLibraryRootsListener
 import com.intellij.notification.NotificationGroupManager
 import com.intellij.notification.NotificationType
 import com.intellij.openapi.actionSystem.AnAction
@@ -222,6 +223,12 @@ class BuildAllIndexAction : AnAction() {
                 )
                 .notify(project)
 
+            project?.let {
+                AdditionalLibraryRootsListener.fireAdditionalLibraryChanged(
+                    it, null, emptyList(), emptyList(), "",
+                )
+            }
+
             // Check for un-indexed sibling patchlines (e.g. pre-release alongside release)
             checkForSiblingPatchlines()
         }
@@ -412,6 +419,12 @@ class BuildAllIndexAction : AnAction() {
             settings.state.activeVersion = originalActiveVersion
             KnowledgeDatabaseFactory.resetInstance()
             KnowledgeConfig.writeToFile(settings.toConfig())
+
+            project?.let {
+                AdditionalLibraryRootsListener.fireAdditionalLibraryChanged(
+                    it, null, emptyList(), emptyList(), "",
+                )
+            }
         }
 
         override fun onSuccess() {
