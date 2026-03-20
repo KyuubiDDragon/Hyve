@@ -1279,6 +1279,9 @@ class UIParser(
 
         val fieldOrder = entries.keys.toList()
 
+        val hFill = (getFillDimension("Horizontal") as? AnchorDimension.Relative)?.ratio
+        val vFill = (getFillDimension("Vertical") as? AnchorDimension.Relative)?.ratio
+
         return AnchorValue(
             left = getDimension("Left"),
             top = getDimension("Top"),
@@ -1286,7 +1289,9 @@ class UIParser(
             bottom = getDimension("Bottom"),
             width = getDimension("Width") ?: getFillDimension("Horizontal"),
             height = getDimension("Height") ?: getFillDimension("Vertical"),
-            fieldOrder = fieldOrder
+            fieldOrder = fieldOrder,
+            horizontalFill = hFill,
+            verticalFill = vFill
         )
     }
 

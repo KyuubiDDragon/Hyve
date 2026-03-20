@@ -83,4 +83,40 @@ class UIParserAnchorFillTest {
         assertThat(anchor).isNotNull
         assertThat(anchor!!.anchor.width).isEqualTo(AnchorDimension.Relative(0.5f))
     }
+
+    @Test
+    fun `round-trip preserves Horizontal and Vertical field names`() {
+        val source = "Group {\n  Anchor: (Vertical: 1, Horizontal: 1, Height: 376);\n}"
+        val parser = UIParser(source)
+        val parseResult = parser.parse()
+        assertThat(parseResult).isInstanceOf(Result.Success::class.java)
+        val doc = (parseResult as Result.Success).value
+
+        val exporter = com.hyve.ui.exporter.UIExporter()
+        val exportResult = exporter.export(doc)
+        assertThat(exportResult).isInstanceOf(Result.Success::class.java)
+        val exported = (exportResult as Result.Success).value
+
+        assertThat(exported).contains("Vertical: 1")
+        assertThat(exported).contains("Horizontal: 1")
+        assertThat(exported).contains("Height: 376")
+        assertThat(exported).doesNotContain("100%")
+    }
+
+    @Test
+    fun `round-trip preserves simple Vertical 1 anchor`() {
+        val source = "Group {\n  Anchor: (Vertical: 1);\n}"
+        val parser = UIParser(source)
+        val parseResult = parser.parse()
+        assertThat(parseResult).isInstanceOf(Result.Success::class.java)
+        val doc = (parseResult as Result.Success).value
+
+        val exporter = com.hyve.ui.exporter.UIExporter()
+        val exportResult = exporter.export(doc)
+        assertThat(exportResult).isInstanceOf(Result.Success::class.java)
+        val exported = (exportResult as Result.Success).value
+
+        assertThat(exported).contains("Vertical: 1")
+        assertThat(exported).doesNotContain("Height")
+    }
 }

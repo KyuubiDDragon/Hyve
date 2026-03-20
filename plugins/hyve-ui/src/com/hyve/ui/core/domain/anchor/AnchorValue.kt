@@ -14,13 +14,17 @@ data class AnchorValue(
     val bottom: AnchorDimension? = null,
     val width: AnchorDimension? = null,
     val height: AnchorDimension? = null,
-    val fieldOrder: List<String> = emptyList()  // original field order from source for round-trip fidelity
+    val fieldOrder: List<String> = emptyList(),  // original field order from source for round-trip fidelity
+    val horizontalFill: Float? = null,  // original Horizontal fill ratio (preserved even when Width overrides)
+    val verticalFill: Float? = null     // original Vertical fill ratio (preserved even when Height overrides)
 ) {
     // Note: Vanilla Hytale files allow partial anchors like (Left: 0) or (Height: 35)
     // The missing dimensions are inherited from style or calculated from content.
     // We don't validate completeness here to support round-trip parsing.
 
-    /** Resolve a field name to its dimension value. */
+    /** Resolve a field name to its dimension value.
+     *  NOTE: toString() uses this for debug output. For Horizontal/Vertical fields,
+     *  Relative.toString() emits "100%" not "1" — use UIExporter for file serialization. */
     private fun dimensionFor(field: String): AnchorDimension? = when (field) {
         "Left" -> left
         "Top" -> top
@@ -28,6 +32,8 @@ data class AnchorValue(
         "Bottom" -> bottom
         "Width" -> width
         "Height" -> height
+        "Horizontal" -> horizontalFill?.let { AnchorDimension.Relative(it) } ?: width
+        "Vertical" -> verticalFill?.let { AnchorDimension.Relative(it) } ?: height
         else -> null
     }
 

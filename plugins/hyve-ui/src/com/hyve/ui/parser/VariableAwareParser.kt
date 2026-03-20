@@ -277,6 +277,9 @@ class VariableAwareParser private constructor(
             }
         }
 
+        val hFill = (getFillDimension("Horizontal") as? AnchorDimension.Relative)?.ratio
+        val vFill = (getFillDimension("Vertical") as? AnchorDimension.Relative)?.ratio
+
         return AnchorValue(
             left = getDimension("Left"),
             top = getDimension("Top"),
@@ -284,7 +287,9 @@ class VariableAwareParser private constructor(
             bottom = getDimension("Bottom"),
             width = getDimension("Width") ?: getFillDimension("Horizontal"),
             height = getDimension("Height") ?: getFillDimension("Vertical"),
-            fieldOrder = tuple.values.keys.toList()
+            fieldOrder = tuple.values.keys.toList(),
+            horizontalFill = hFill,
+            verticalFill = vFill
         )
     }
 
