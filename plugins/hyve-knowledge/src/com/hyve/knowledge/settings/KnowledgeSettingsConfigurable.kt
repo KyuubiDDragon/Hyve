@@ -6,6 +6,7 @@ import com.hyve.knowledge.bridge.KnowledgeDatabaseFactory
 import com.hyve.knowledge.bridge.toConfig
 import com.hyve.knowledge.core.config.KnowledgeConfig
 import com.hyve.knowledge.docs.ui.LOCALE_DISPLAY_NAMES
+import com.intellij.openapi.application.WriteAction
 import com.intellij.openapi.fileChooser.FileChooserDescriptorFactory
 import com.intellij.openapi.options.BoundConfigurable
 import com.intellij.openapi.project.ProjectManager
@@ -83,9 +84,11 @@ private class GeneralConfigurable : BoundConfigurable("General") {
                                 KnowledgeDatabaseFactory.resetInstance()
                                 KnowledgeConfig.writeToFile(settings.toConfig())
                                 for (openProject in ProjectManager.getInstance().openProjects) {
-                                    AdditionalLibraryRootsListener.fireAdditionalLibraryChanged(
-                                        openProject, null, emptyList(), emptyList(), "",
-                                    )
+                                    WriteAction.run<RuntimeException> {
+                                        AdditionalLibraryRootsListener.fireAdditionalLibraryChanged(
+                                            openProject, null, emptyList(), emptyList(), "",
+                                        )
+                                    }
                                 }
                             }
                         },

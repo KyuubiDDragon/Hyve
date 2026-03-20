@@ -14,6 +14,7 @@ import com.hyve.knowledge.index.IndexerTask
 import com.hyve.knowledge.settings.KnowledgeSettings
 import com.intellij.notification.Notification
 import com.intellij.notification.NotificationAction
+import com.intellij.openapi.application.WriteAction
 import com.intellij.openapi.roots.AdditionalLibraryRootsListener
 import com.intellij.notification.NotificationGroupManager
 import com.intellij.notification.NotificationType
@@ -224,9 +225,11 @@ class BuildAllIndexAction : AnAction() {
                 .notify(project)
 
             project?.let {
-                AdditionalLibraryRootsListener.fireAdditionalLibraryChanged(
-                    it, null, emptyList(), emptyList(), "",
-                )
+                WriteAction.run<RuntimeException> {
+                    AdditionalLibraryRootsListener.fireAdditionalLibraryChanged(
+                        it, null, emptyList(), emptyList(), "",
+                    )
+                }
             }
 
             // Check for un-indexed sibling patchlines (e.g. pre-release alongside release)
@@ -421,9 +424,11 @@ class BuildAllIndexAction : AnAction() {
             KnowledgeConfig.writeToFile(settings.toConfig())
 
             project?.let {
-                AdditionalLibraryRootsListener.fireAdditionalLibraryChanged(
-                    it, null, emptyList(), emptyList(), "",
-                )
+                WriteAction.run<RuntimeException> {
+                    AdditionalLibraryRootsListener.fireAdditionalLibraryChanged(
+                        it, null, emptyList(), emptyList(), "",
+                    )
+                }
             }
         }
 
