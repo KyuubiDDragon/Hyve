@@ -934,8 +934,27 @@ class CanvasPainter(
         val bounds = state.getBounds(element) ?: layout[element] ?: return
         if (!bounds.visible) return
 
-        // Game-authored Visible property: skip element AND children (WPF Collapsed behavior)
-        if (!element.booleanProperty("Visible", true)) return
+        // Game-authored Visible property
+        val gameVisible = element.booleanProperty("Visible", true)
+        if (!gameVisible && !state.showHiddenElements.value) return
+
+        // If game-hidden but showing hidden elements, wrap entire subtree in 30% opacity layer
+        val hiddenElementAlpha = !gameVisible && state.showHiddenElements.value
+        if (hiddenElementAlpha) {
+            drawIntoCanvas { canvas ->
+                val paint = Paint().apply { alpha = 0.3f }
+                val screenPos = state.canvasToScreen(bounds.x, bounds.y)
+                val zoom = state.zoom.value
+                canvas.saveLayer(
+                    androidx.compose.ui.geometry.Rect(
+                        screenPos.x, screenPos.y,
+                        screenPos.x + bounds.width * zoom,
+                        screenPos.y + bounds.height * zoom
+                    ),
+                    paint
+                )
+            }
+        }
 
         // Convert canvas coordinates to screen coordinates
         val screenPos = state.canvasToScreen(bounds.x, bounds.y)
@@ -1048,6 +1067,11 @@ class CanvasPainter(
         // Always draw children (they may be visible even if parent is off-screen or culled)
         element.children.forEach { child ->
             drawElementTree(child, layout, state)
+        }
+
+        // Restore hidden-element opacity layer (must come after children are drawn)
+        if (hiddenElementAlpha) {
+            drawIntoCanvas { canvas -> canvas.restore() }
         }
     }
 
