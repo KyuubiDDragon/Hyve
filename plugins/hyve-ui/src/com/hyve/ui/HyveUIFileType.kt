@@ -2,18 +2,18 @@
 package com.hyve.ui
 
 import com.intellij.openapi.fileTypes.LanguageFileType
-import com.intellij.openapi.fileTypes.ex.FileTypeIdentifiableByVirtualFile
 import com.intellij.openapi.util.IconLoader
-import com.intellij.openapi.vfs.VirtualFile
 import javax.swing.Icon
 
 /**
  * File type for Hytale .ui files.
  *
- * Registers .ui extension as a custom file type that opens in the
- * visual HyveUI editor by default.
+ * Extension-based matching is handled by the `extensions="ui"` attribute
+ * in the `<fileType>` XML registration (hyve-ui.xml). No need for
+ * FileTypeIdentifiableByVirtualFile — that causes conflicts when other
+ * plugins also claim the .ui extension.
  */
-object HyveUIFileType : LanguageFileType(HyveUILanguage.INSTANCE), FileTypeIdentifiableByVirtualFile {
+object HyveUIFileType : LanguageFileType(HyveUILanguage.INSTANCE) {
 
     override fun getName(): String = "Hytale UI"
 
@@ -22,8 +22,4 @@ object HyveUIFileType : LanguageFileType(HyveUILanguage.INSTANCE), FileTypeIdent
     override fun getDefaultExtension(): String = "ui"
 
     override fun getIcon(): Icon = IconLoader.getIcon("/icons/ui_file.svg", HyveUIFileType::class.java)
-
-    override fun isMyFileType(file: VirtualFile): Boolean {
-        return file.extension?.equals("ui", ignoreCase = true) == true
-    }
 }
