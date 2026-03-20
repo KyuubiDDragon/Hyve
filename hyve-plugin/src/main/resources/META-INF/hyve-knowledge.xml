@@ -38,6 +38,9 @@
 
     <notificationGroup id="Hyve Knowledge" displayType="BALLOON" isLogByDefault="true"/>
 
+    <additionalLibraryRootsProvider
+        implementation="com.hyve.knowledge.bridge.DecompiledSourcesLibraryProvider"/>
+
   </extensions>
 
   <extensions defaultExtensionNs="org.jetbrains">

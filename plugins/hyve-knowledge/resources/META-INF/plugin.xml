@@ -55,6 +55,9 @@
         factoryClass="com.hyve.knowledge.ui.KnowledgeToolWindowFactory"/>
 
     <notificationGroup id="Hyve Knowledge" displayType="BALLOON" isLogByDefault="true"/>
+
+    <additionalLibraryRootsProvider
+        implementation="com.hyve.knowledge.bridge.DecompiledSourcesLibraryProvider"/>
   </extensions>
 
   <depends optional="true" config-file="knowledge-mcp.xml">com.intellij.mcpServer</depends>
