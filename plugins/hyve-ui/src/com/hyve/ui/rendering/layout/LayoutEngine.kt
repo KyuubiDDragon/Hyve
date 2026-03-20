@@ -71,8 +71,8 @@ private fun Rect.inset(padding: PaddingValues): Rect {
 /** All layout modes that position children automatically */
 private val MANAGED_LAYOUT_MODES = setOf(
     "Top", "Left", "Right", "Bottom", "Middle", "Center",
-    "TopScrolling", "BottomScrolling", "LeftScrolling",
-    "Full", "CenterMiddle", "LeftCenterWrap"
+    "TopScrolling", "BottomScrolling", "LeftScrolling", "RightScrolling",
+    "Full", "CenterMiddle", "MiddleCenter", "LeftCenterWrap"
 )
 
 /** Stack-based layout modes (children flow in a direction) */
@@ -80,6 +80,35 @@ private val STACK_LAYOUT_MODES = setOf(
     "Top", "Left", "Right", "Bottom",
     "TopScrolling", "BottomScrolling", "LeftScrolling"
 )
+
+/** Alignment for flow layout modes */
+private enum class Alignment { START, CENTER, END }
+
+/** Configuration for a flow layout mode */
+private data class FlowConfig(
+    val isVertical: Boolean,
+    val primaryAlign: Alignment,
+    val crossAlign: Alignment
+)
+
+/** Maps each flow layout mode to its configuration per Hytale docs */
+private val FLOW_CONFIGS = mapOf(
+    "Left" to FlowConfig(isVertical = false, primaryAlign = Alignment.START, crossAlign = Alignment.START),
+    "Center" to FlowConfig(isVertical = false, primaryAlign = Alignment.CENTER, crossAlign = Alignment.START),
+    "Right" to FlowConfig(isVertical = false, primaryAlign = Alignment.END, crossAlign = Alignment.START),
+    "Top" to FlowConfig(isVertical = true, primaryAlign = Alignment.START, crossAlign = Alignment.START),
+    "Middle" to FlowConfig(isVertical = true, primaryAlign = Alignment.CENTER, crossAlign = Alignment.START),
+    "Bottom" to FlowConfig(isVertical = true, primaryAlign = Alignment.END, crossAlign = Alignment.START),
+    "CenterMiddle" to FlowConfig(isVertical = false, primaryAlign = Alignment.CENTER, crossAlign = Alignment.CENTER),
+    "MiddleCenter" to FlowConfig(isVertical = true, primaryAlign = Alignment.CENTER, crossAlign = Alignment.CENTER),
+    "LeftScrolling" to FlowConfig(isVertical = false, primaryAlign = Alignment.START, crossAlign = Alignment.START),
+    "RightScrolling" to FlowConfig(isVertical = false, primaryAlign = Alignment.END, crossAlign = Alignment.START),
+    "TopScrolling" to FlowConfig(isVertical = true, primaryAlign = Alignment.START, crossAlign = Alignment.START),
+    "BottomScrolling" to FlowConfig(isVertical = true, primaryAlign = Alignment.END, crossAlign = Alignment.START),
+)
+
+/** Flow-based layout modes (children flow in a direction with alignment) */
+private val FLOW_LAYOUT_MODES = FLOW_CONFIGS.keys
 
 /**
  * Layout engine that calculates absolute pixel bounds for UI elements.
@@ -395,6 +424,24 @@ class LayoutEngine(private val schema: SchemaRegistry) {
                 currentX += cm.width
             }
             currentY += rowHeight
+        }
+    }
+
+    /**
+     * Recursively shift bounds for an element and all its descendants.
+     * Walks the element tree to avoid modifying the results map during iteration.
+     */
+    private fun shiftBoundsRecursive(
+        element: UIElement,
+        dx: Float,
+        dy: Float,
+        results: MutableMap<UIElement, ElementBounds>
+    ) {
+        results[element]?.let { bounds ->
+            results[element] = bounds.copy(bounds = bounds.bounds.offset(dx, dy))
+        }
+        element.children.forEach { child ->
+            shiftBoundsRecursive(child, dx, dy, results)
         }
     }
 
