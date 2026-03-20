@@ -254,21 +254,25 @@ class VariableAwareParser private constructor(
      * Try to convert a Tuple to an AnchorValue if it contains anchor dimensions.
      */
     private fun tryConvertToAnchor(tuple: PropertyValue.Tuple): AnchorValue? {
-        val anchorKeys = setOf("Left", "Top", "Right", "Bottom", "Width", "Height")
+        val anchorKeys = setOf("Left", "Top", "Right", "Bottom", "Width", "Height", "Horizontal", "Vertical")
         if (!tuple.values.keys.any { it in anchorKeys }) {
             return null
         }
 
         fun getDimension(key: String): AnchorDimension? {
             return when (val value = tuple.values[key]) {
-                is PropertyValue.Number -> {
-                    // Bare numbers (without %) are always absolute pixels.
-                    // Only PropertyValue.Percent (e.g. "50%") produces Relative dimensions.
-                    AnchorDimension.Absolute(value.value.toFloat())
-                }
-                is PropertyValue.Percent -> {
-                    AnchorDimension.Relative(value.ratio.toFloat())
-                }
+                is PropertyValue.Number -> AnchorDimension.Absolute(value.value.toFloat())
+                is PropertyValue.Percent -> AnchorDimension.Relative(value.ratio.toFloat())
+                else -> null
+            }
+        }
+
+        // Horizontal/Vertical are fill-parent directives: the value is a ratio (1 = 100%).
+        // Clamp to 0..1 since AnchorDimension.Relative requires it.
+        fun getFillDimension(key: String): AnchorDimension? {
+            return when (val value = tuple.values[key]) {
+                is PropertyValue.Number -> AnchorDimension.Relative(value.value.toFloat().coerceIn(0f, 1f))
+                is PropertyValue.Percent -> AnchorDimension.Relative(value.ratio.toFloat().coerceIn(0f, 1f))
                 else -> null
             }
         }
@@ -278,8 +282,8 @@ class VariableAwareParser private constructor(
             top = getDimension("Top"),
             right = getDimension("Right"),
             bottom = getDimension("Bottom"),
-            width = getDimension("Width"),
-            height = getDimension("Height"),
+            width = getDimension("Width") ?: getFillDimension("Horizontal"),
+            height = getDimension("Height") ?: getFillDimension("Vertical"),
             fieldOrder = tuple.values.keys.toList()
         )
     }

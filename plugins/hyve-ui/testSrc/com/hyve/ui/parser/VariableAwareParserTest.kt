@@ -1,6 +1,7 @@
 // Copyright 2026 Hyve. All rights reserved.
 package com.hyve.ui.parser
 
+import com.hyve.ui.core.domain.anchor.AnchorDimension
 import com.hyve.ui.core.domain.properties.PropertyValue
 import com.hyve.ui.core.result.Result
 import org.assertj.core.api.Assertions.assertThat
@@ -571,5 +572,40 @@ class VariableAwareParserTest {
         assertThat(anchorValue.top).isNotNull()
         assertThat(anchorValue.width).isNotNull()
         assertThat(anchorValue.height).isNotNull()
+    }
+
+    @Test
+    fun `tryConvertToAnchor handles Horizontal and Vertical fill directives`() {
+        val source = """
+            @H = 1;
+            Group {
+                Anchor: (Horizontal: @H, Top: 4);
+            }
+        """.trimIndent()
+        val parser = VariableAwareParser.forSource(source)
+        val result = parser.parse()
+        assertThat(result).isInstanceOf(Result.Success::class.java)
+        val doc = (result as Result.Success).value.document
+        val anchor = doc.root.getProperty("Anchor") as? PropertyValue.Anchor
+        assertThat(anchor).isNotNull
+        assertThat(anchor!!.anchor.width).isEqualTo(AnchorDimension.Relative(1.0f))
+        assertThat(anchor.anchor.top).isEqualTo(AnchorDimension.Absolute(4f))
+    }
+
+    @Test
+    fun `tryConvertToAnchor recognizes pure Vertical tuple`() {
+        val source = """
+            @V = 1;
+            Group {
+                Anchor: (Vertical: @V);
+            }
+        """.trimIndent()
+        val parser = VariableAwareParser.forSource(source)
+        val result = parser.parse()
+        assertThat(result).isInstanceOf(Result.Success::class.java)
+        val doc = (result as Result.Success).value.document
+        val anchor = doc.root.getProperty("Anchor") as? PropertyValue.Anchor
+        assertThat(anchor).isNotNull
+        assertThat(anchor!!.anchor.height).isEqualTo(AnchorDimension.Relative(1.0f))
     }
 }
