@@ -180,36 +180,38 @@ class LayoutEngineTest {
     // --- LayoutMode: Right (GAP-L03) ---
 
     @Test
-    fun `Right layout positions children right to left`() {
+    fun `Right layout positions children left to right, right-aligned`() {
         val c1 = child(width = 80f)
         val c2 = child(width = 120f)
         val parent = group(layoutMode = "Right", children = listOf(c1, c2))
 
         val layout = engine.calculateLayout(parent, parentBounds)
 
-        // c1 is first, placed at the right edge: x = 400 - 80 = 320
-        assertThat(layout[c1]!!.x).isCloseTo(320f, delta)
+        // Total width = 200, right offset = 400 - 200 = 200
+        // c1 is first (leftmost): x = 200
+        assertThat(layout[c1]!!.x).isCloseTo(200f, delta)
         assertThat(layout[c1]!!.width).isCloseTo(80f, delta)
-        // c2 is next, placed left of c1: x = 320 - 120 = 200
-        assertThat(layout[c2]!!.x).isCloseTo(200f, delta)
+        // c2 is second: x = 200 + 80 = 280
+        assertThat(layout[c2]!!.x).isCloseTo(280f, delta)
         assertThat(layout[c2]!!.width).isCloseTo(120f, delta)
     }
 
     // --- LayoutMode: Bottom (GAP-L04) ---
 
     @Test
-    fun `Bottom layout positions children bottom to top`() {
+    fun `Bottom layout positions children top to bottom, bottom-aligned`() {
         val c1 = child(height = 50f)
         val c2 = child(height = 70f)
         val parent = group(layoutMode = "Bottom", children = listOf(c1, c2))
 
         val layout = engine.calculateLayout(parent, parentBounds)
 
-        // c1 is first, placed at the bottom: y = 300 - 50 = 250
-        assertThat(layout[c1]!!.y).isCloseTo(250f, delta)
+        // Total height = 120, bottom offset = 300 - 120 = 180
+        // c1 is first (topmost): y = 180
+        assertThat(layout[c1]!!.y).isCloseTo(180f, delta)
         assertThat(layout[c1]!!.height).isCloseTo(50f, delta)
-        // c2 is next, placed above c1: y = 250 - 70 = 180
-        assertThat(layout[c2]!!.y).isCloseTo(180f, delta)
+        // c2 is second: y = 180 + 50 = 230
+        assertThat(layout[c2]!!.y).isCloseTo(230f, delta)
         assertThat(layout[c2]!!.height).isCloseTo(70f, delta)
     }
 
@@ -380,15 +382,18 @@ class LayoutEngineTest {
     }
 
     @Test
-    fun `BottomScrolling positions children identically to Bottom`() {
+    fun `BottomScrolling positions children top to bottom, bottom-aligned`() {
         val c1 = child(height = 100f)
         val c2 = child(height = 80f)
         val parent = group(layoutMode = "BottomScrolling", children = listOf(c1, c2))
 
         val layout = engine.calculateLayout(parent, parentBounds)
 
-        assertThat(layout[c1]!!.y).isCloseTo(200f, delta) // 300 - 100
-        assertThat(layout[c2]!!.y).isCloseTo(120f, delta) // 200 - 80
+        // Total = 180, offset = 300 - 180 = 120
+        assertThat(layout[c1]!!.y).isCloseTo(120f, delta)
+        assertThat(layout[c1]!!.height).isCloseTo(100f, delta)
+        assertThat(layout[c2]!!.y).isCloseTo(220f, delta)
+        assertThat(layout[c2]!!.height).isCloseTo(80f, delta)
     }
 
     @Test
@@ -587,27 +592,27 @@ class LayoutEngineTest {
     }
 
     @Test
-    fun `Spacing adds gaps in Bottom layout (reversed)`() {
+    fun `Spacing adds gaps in Bottom layout`() {
         val c1 = child(height = 50f)
         val c2 = child(height = 50f)
         val parent = group(layoutMode = "Bottom", spacing = 10f, children = listOf(c1, c2))
         val layout = engine.calculateLayout(parent, parentBounds)
 
-        // Bottom layout: c1 at bottom edge, c2 above c1 with spacing
-        assertThat(layout[c1]!!.y).isCloseTo(250f, delta) // 300 - 50
-        assertThat(layout[c2]!!.y).isCloseTo(190f, delta) // 250 - 10 - 50
+        // Total = 50 + 10 + 50 = 110, offset = 300 - 110 = 190
+        assertThat(layout[c1]!!.y).isCloseTo(190f, delta)
+        assertThat(layout[c2]!!.y).isCloseTo(250f, delta) // 190 + 50 + 10
     }
 
     @Test
-    fun `Spacing adds gaps in Right layout (reversed)`() {
+    fun `Spacing adds gaps in Right layout`() {
         val c1 = child(width = 80f)
         val c2 = child(width = 100f)
         val parent = group(layoutMode = "Right", spacing = 10f, children = listOf(c1, c2))
         val layout = engine.calculateLayout(parent, parentBounds)
 
-        // Right layout: c1 at right edge, c2 left of c1 with spacing
-        assertThat(layout[c1]!!.x).isCloseTo(320f, delta) // 400 - 80
-        assertThat(layout[c2]!!.x).isCloseTo(210f, delta) // 320 - 10 - 100
+        // Total = 80 + 10 + 100 = 190, offset = 400 - 190 = 210
+        assertThat(layout[c1]!!.x).isCloseTo(210f, delta)
+        assertThat(layout[c2]!!.x).isCloseTo(300f, delta) // 210 + 80 + 10
     }
 
     @Test
@@ -681,5 +686,131 @@ class LayoutEngineTest {
 
         assertThat(layout[c1]!!.x).isCloseTo(0f, delta)
         assertThat(layout[c2]!!.x).isCloseTo(90f, delta) // 80 + 10
+    }
+
+    // --- Center/Middle/CenterMiddle flow layout (GAP-L10) ---
+
+    @Test
+    fun `Center layout flows children left to right, centered`() {
+        val c1 = child(width = 100f)
+        val c2 = child(width = 80f)
+        val parent = group(layoutMode = "Center", children = listOf(c1, c2))
+
+        val layout = engine.calculateLayout(parent, parentBounds)
+
+        // Total width = 180, center offset = (400 - 180) / 2 = 110
+        assertThat(layout[c1]!!.x).isCloseTo(110f, delta)
+        assertThat(layout[c1]!!.width).isCloseTo(100f, delta)
+        assertThat(layout[c2]!!.x).isCloseTo(210f, delta)
+        assertThat(layout[c2]!!.width).isCloseTo(80f, delta)
+    }
+
+    @Test
+    fun `Middle layout flows children top to bottom, centered`() {
+        val c1 = child(height = 60f)
+        val c2 = child(height = 40f)
+        val parent = group(layoutMode = "Middle", children = listOf(c1, c2))
+
+        val layout = engine.calculateLayout(parent, parentBounds)
+
+        // Total height = 100, center offset = (300 - 100) / 2 = 100
+        assertThat(layout[c1]!!.y).isCloseTo(100f, delta)
+        assertThat(layout[c1]!!.height).isCloseTo(60f, delta)
+        assertThat(layout[c2]!!.y).isCloseTo(160f, delta)
+        assertThat(layout[c2]!!.height).isCloseTo(40f, delta)
+    }
+
+    @Test
+    fun `CenterMiddle flows left to right, centered both axes`() {
+        val c1 = child(width = 100f, height = 50f)
+        val c2 = child(width = 80f, height = 50f)
+        val parent = group(layoutMode = "CenterMiddle", children = listOf(c1, c2))
+
+        val layout = engine.calculateLayout(parent, parentBounds)
+
+        // Primary (horizontal): total = 180, offset = (400 - 180) / 2 = 110
+        // Cross (vertical): both children centered at y = (300-50)/2 = 125 by anchor
+        //   bounding box already centered, cross offset = 0
+        assertThat(layout[c1]!!.x).isCloseTo(110f, delta)
+        assertThat(layout[c1]!!.y).isCloseTo(125f, delta)
+        assertThat(layout[c2]!!.x).isCloseTo(210f, delta)
+        assertThat(layout[c2]!!.y).isCloseTo(125f, delta)
+    }
+
+    // --- MiddleCenter + RightScrolling (GAP-L11) ---
+
+    @Test
+    fun `MiddleCenter flows top to bottom, centered both axes`() {
+        val c1 = child(width = 100f, height = 60f)
+        val c2 = child(width = 100f, height = 40f)
+        val parent = group(layoutMode = "MiddleCenter", children = listOf(c1, c2))
+
+        val layout = engine.calculateLayout(parent, parentBounds)
+
+        // Primary (vertical): total = 100, offset = (300 - 100) / 2 = 100
+        // Cross (horizontal): both centered at x = (400-100)/2 = 150 by anchor
+        //   bounding box already centered, cross offset = 0
+        assertThat(layout[c1]!!.x).isCloseTo(150f, delta)
+        assertThat(layout[c1]!!.y).isCloseTo(100f, delta)
+        assertThat(layout[c2]!!.x).isCloseTo(150f, delta)
+        assertThat(layout[c2]!!.y).isCloseTo(160f, delta)
+    }
+
+    @Test
+    fun `RightScrolling positions children left to right, right-aligned`() {
+        val c1 = child(width = 100f)
+        val c2 = child(width = 80f)
+        val parent = group(layoutMode = "RightScrolling", children = listOf(c1, c2))
+
+        val layout = engine.calculateLayout(parent, parentBounds)
+
+        // Total = 180, offset = 400 - 180 = 220
+        assertThat(layout[c1]!!.x).isCloseTo(220f, delta)
+        assertThat(layout[c1]!!.width).isCloseTo(100f, delta)
+        assertThat(layout[c2]!!.x).isCloseTo(320f, delta)
+        assertThat(layout[c2]!!.width).isCloseTo(80f, delta)
+    }
+
+    // --- Center/Middle with FlexWeight and Spacing (GAP-L12) ---
+
+    @Test
+    fun `Center with FlexWeight fills space, no centering offset`() {
+        val c1 = child(width = 100f)
+        val c2 = child(flexWeight = 1f)
+        val parent = group(layoutMode = "Center", children = listOf(c1, c2))
+
+        val layout = engine.calculateLayout(parent, parentBounds)
+
+        // Flex fills all remaining: total = 400, center offset = 0
+        assertThat(layout[c1]!!.x).isCloseTo(0f, delta)
+        assertThat(layout[c1]!!.width).isCloseTo(100f, delta)
+        assertThat(layout[c2]!!.x).isCloseTo(100f, delta)
+        assertThat(layout[c2]!!.width).isCloseTo(300f, delta)
+    }
+
+    @Test
+    fun `Center with spacing centers the spaced group`() {
+        val c1 = child(width = 100f)
+        val c2 = child(width = 80f)
+        val parent = group(layoutMode = "Center", spacing = 20f, children = listOf(c1, c2))
+
+        val layout = engine.calculateLayout(parent, parentBounds)
+
+        // Total = 100 + 20 + 80 = 200, center offset = (400 - 200) / 2 = 100
+        assertThat(layout[c1]!!.x).isCloseTo(100f, delta)
+        assertThat(layout[c2]!!.x).isCloseTo(220f, delta) // 100 + 100 + 20
+    }
+
+    @Test
+    fun `Middle with spacing centers the spaced group`() {
+        val c1 = child(height = 60f)
+        val c2 = child(height = 40f)
+        val parent = group(layoutMode = "Middle", spacing = 10f, children = listOf(c1, c2))
+
+        val layout = engine.calculateLayout(parent, parentBounds)
+
+        // Total = 60 + 10 + 40 = 110, center offset = (300 - 110) / 2 = 95
+        assertThat(layout[c1]!!.y).isCloseTo(95f, delta)
+        assertThat(layout[c2]!!.y).isCloseTo(165f, delta) // 95 + 60 + 10
     }
 }
