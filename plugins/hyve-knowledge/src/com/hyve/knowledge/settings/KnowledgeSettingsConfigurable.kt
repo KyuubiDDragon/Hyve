@@ -8,6 +8,8 @@ import com.hyve.knowledge.core.config.KnowledgeConfig
 import com.hyve.knowledge.docs.ui.LOCALE_DISPLAY_NAMES
 import com.intellij.openapi.fileChooser.FileChooserDescriptorFactory
 import com.intellij.openapi.options.BoundConfigurable
+import com.intellij.openapi.project.ProjectManager
+import com.intellij.openapi.roots.AdditionalLibraryRootsListener
 import com.intellij.openapi.options.Configurable
 import com.intellij.openapi.options.SearchableConfigurable
 import com.intellij.openapi.ui.DialogPanel
@@ -80,6 +82,11 @@ private class GeneralConfigurable : BoundConfigurable("General") {
                                 state.activeVersion = newVersion
                                 KnowledgeDatabaseFactory.resetInstance()
                                 KnowledgeConfig.writeToFile(settings.toConfig())
+                                for (openProject in ProjectManager.getInstance().openProjects) {
+                                    AdditionalLibraryRootsListener.fireAdditionalLibraryChanged(
+                                        openProject, null, emptyList(), emptyList(), "",
+                                    )
+                                }
                             }
                         },
                     )
