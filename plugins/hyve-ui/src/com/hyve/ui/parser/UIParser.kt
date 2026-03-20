@@ -1232,7 +1232,7 @@ class UIParser(
      * so it stays as a Tuple for later evaluation.
      */
     private fun isAnchorTuple(entries: Map<String, PropertyValue>): Boolean {
-        val anchorKeys = setOf("Left", "Top", "Right", "Bottom", "Width", "Height")
+        val anchorKeys = setOf("Left", "Top", "Right", "Bottom", "Width", "Height", "Horizontal", "Vertical")
 
         // Must have at least one anchor key
         if (!entries.keys.any { it in anchorKeys }) {
@@ -1260,20 +1260,23 @@ class UIParser(
     private fun parseAnchorFromTuple(entries: Map<String, PropertyValue>): AnchorValue {
         fun getDimension(key: String): AnchorDimension? {
             return when (val value = entries[key]) {
-                is PropertyValue.Percent -> {
-                    // Percentages are always relative (0-100% -> 0.0-1.0)
-                    AnchorDimension.Relative(value.ratio.toFloat())
-                }
-                is PropertyValue.Number -> {
-                    // Bare numbers (without %) are always absolute pixels.
-                    // Only PropertyValue.Percent (e.g. "50%") produces Relative dimensions.
-                    AnchorDimension.Absolute(value.value.toFloat())
-                }
+                is PropertyValue.Percent -> AnchorDimension.Relative(value.ratio.toFloat())
+                is PropertyValue.Number -> AnchorDimension.Absolute(value.value.toFloat())
                 else -> null
             }
         }
 
-        // entries is a LinkedHashMap — keys().toList() preserves original parse order
+        // Horizontal/Vertical are fill-parent directives: the value is a ratio (1 = 100%).
+        // Unlike standard dimensions where bare numbers mean pixels, these are always relative.
+        // Clamp to 0..1 since AnchorDimension.Relative requires it.
+        fun getFillDimension(key: String): AnchorDimension? {
+            return when (val value = entries[key]) {
+                is PropertyValue.Number -> AnchorDimension.Relative(value.value.toFloat().coerceIn(0f, 1f))
+                is PropertyValue.Percent -> AnchorDimension.Relative(value.ratio.toFloat().coerceIn(0f, 1f))
+                else -> null
+            }
+        }
+
         val fieldOrder = entries.keys.toList()
 
         return AnchorValue(
@@ -1281,8 +1284,8 @@ class UIParser(
             top = getDimension("Top"),
             right = getDimension("Right"),
             bottom = getDimension("Bottom"),
-            width = getDimension("Width"),
-            height = getDimension("Height"),
+            width = getDimension("Width") ?: getFillDimension("Horizontal"),
+            height = getDimension("Height") ?: getFillDimension("Vertical"),
             fieldOrder = fieldOrder
         )
     }
