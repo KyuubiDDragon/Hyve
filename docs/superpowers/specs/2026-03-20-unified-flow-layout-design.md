@@ -5,7 +5,7 @@
 The LayoutEngine incorrectly implements several Hytale layout modes:
 
 1. **Center/Middle/CenterMiddle** are treated as independent anchor positioning (each child positioned separately within parent), but per Hytale docs they are sequential flow layouts with alignment centering.
-2. **Right/Bottom** reverse child order (R-to-L / B-to-T), but per Hytale docs they flow forward (L-to-R / T-to-B) with end-alignment.
+2. **Right/Bottom/BottomScrolling** reverse child order (R-to-L / B-to-T), but per Hytale docs they flow forward (L-to-R / T-to-B) with end-alignment.
 3. **MiddleCenter** (vertical flow, centered both axes) is not implemented.
 4. **RightScrolling** (horizontal flow, right-aligned, scrollable) is not implemented.
 5. Center/Middle/CenterMiddle also have a **double anchor application** bug — the child's anchor is applied once to compute `childBounds`, then again inside `calculateBounds()`.
@@ -60,12 +60,12 @@ Every flow layout mode maps to a FlowConfig:
 
 **Pass 1 — Measure**: Collect fixedSize (from Width/Height anchor) and flexWeight per child. Calculate remainingSpace for flex distribution. Identical to current implementation.
 
-**Pass 2 — Place forward**: Always place children in document order. Each child gets a slot. `calculateElementBounds(child, slot)` applies the child's anchor within the slot. Track `totalUsed` via visual end tracking (preserves negative offset pull-back behavior).
+**Pass 2 — Place forward**: Always place children in document order. Each child gets a slot. `calculateElementBounds(child, slot)` applies the child's anchor within the slot. Track `totalUsed` via visual end tracking (preserves negative offset pull-back behavior). Visual end tracking operates on pre-shift coordinates — since the alignment shift is a uniform translation, relative positions are preserved.
 
 **Pass 3 — Align + shift**: Calculate alignment offsets:
-- Primary: START=0, CENTER=(totalSpace-totalUsed)/2, END=totalSpace-totalUsed
-- Cross: Only for CENTER cross-align. Calculate bounding box of all children in the cross axis, center it within content area.
-- Recursively shift all descendant bounds by (dx, dy).
+- Primary: START=0, CENTER=(totalSpace-totalUsed)/2, END=totalSpace-totalUsed. If totalUsed exceeds totalSpace, offset is clamped to 0 (children overflow past the end edge).
+- Cross: Only for CENTER cross-align (CenterMiddle/MiddleCenter). Calculate bounding box of all children in the cross axis, center it within content area. Individual cross-axis positioning within the bounding box is handled by each child's own anchor (AnchorCalculator Case 4 auto-centers width/height-only anchors).
+- Recursively shift all descendant bounds by (dx, dy) by walking the element tree (not iterating the results map).
 
 ### Changes
 
