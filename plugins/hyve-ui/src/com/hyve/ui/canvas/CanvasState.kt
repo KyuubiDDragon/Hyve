@@ -382,6 +382,15 @@ class CanvasState(
         _darkCanvas.value = dark
     }
 
+    // --- Show Hidden Elements ---
+
+    private val _showHiddenElements = mutableStateOf(true)
+    val showHiddenElements: State<Boolean> = _showHiddenElements
+
+    fun toggleShowHiddenElements() {
+        _showHiddenElements.value = !_showHiddenElements.value
+    }
+
     // --- Screenshot Reference Overlay ---
 
     private val _showScreenshot = mutableStateOf(false)
