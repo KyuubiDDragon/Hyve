@@ -19,7 +19,9 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import org.jetbrains.jewel.foundation.theme.JewelTheme
+import org.jetbrains.jewel.ui.component.Icon
 import org.jetbrains.jewel.ui.component.Text
+import org.jetbrains.jewel.ui.icons.AllIconsKeys
 import com.hyve.common.compose.HyveShapes
 import com.hyve.common.compose.HyveSpacing
 import com.hyve.common.compose.HyveTypography
@@ -583,6 +585,64 @@ fun CanvasView(
                 .padding(HyveSpacing.sm),
             horizontalArrangement = Arrangement.spacedBy(HyveSpacing.sm)
         ) {
+            // Show/hide hidden elements toggle (eye icon)
+            val showHidden = state.showHiddenElements.value
+            val eyeInteraction = remember { MutableInteractionSource() }
+            val eyeHovered by eyeInteraction.collectIsHoveredAsState()
+            val eyeBg = when {
+                darkCanvas && eyeHovered -> Color(0xFF363650)
+                darkCanvas -> Color(0xFF2A2A3E)
+                eyeHovered -> Color(0xFFE8E8E8)
+                else -> Color.White.copy(alpha = 0.85f)
+            }
+            val eyeFg = if (darkCanvas) Color(0xFFCCCCDD) else Color(0xFF555555)
+            TooltipArea(
+                tooltip = {
+                    Box(
+                        modifier = Modifier
+                            .background(
+                                color = if (darkCanvas) Color(0xFF2A2A3E) else Color(0xFFF5F5F5),
+                                shape = HyveShapes.card
+                            )
+                            .border(1.dp, toggleBorderColor, HyveShapes.card)
+                            .padding(horizontal = HyveSpacing.sm, vertical = HyveSpacing.xs)
+                    ) {
+                        Text(
+                            text = if (showHidden) "Hide hidden elements" else "Show hidden elements",
+                            color = eyeFg,
+                            style = TextStyle(fontSize = 11.sp)
+                        )
+                    }
+                },
+                delayMillis = 400
+            ) {
+                Box(
+                    modifier = Modifier
+                        .hoverable(eyeInteraction)
+                        .background(color = eyeBg, shape = HyveShapes.card)
+                        .border(1.dp, toggleBorderColor, HyveShapes.card)
+                        .pointerInput(Unit) {
+                            awaitPointerEventScope {
+                                while (true) {
+                                    val event = awaitPointerEvent(PointerEventPass.Main)
+                                    if (event.type == PointerEventType.Press) {
+                                        state.toggleShowHiddenElements()
+                                        event.changes.forEach { it.consume() }
+                                    }
+                                }
+                            }
+                        }
+                        .padding(horizontal = HyveSpacing.sm, vertical = HyveSpacing.xs),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        key = if (showHidden) AllIconsKeys.Actions.Show else AllIconsKeys.General.HideToolWindow,
+                        contentDescription = if (showHidden) "Hidden elements visible" else "Hidden elements hidden",
+                        modifier = Modifier.size(14.dp),
+                        tint = eyeFg
+                    )
+                }
+            }
             // Hotkey reference "?" button
             if (onToggleHotkeyReference != null) {
                 val hotkeyInteraction = remember { MutableInteractionSource() }
