@@ -813,4 +813,76 @@ class LayoutEngineTest {
         assertThat(layout[c1]!!.y).isCloseTo(95f, delta)
         assertThat(layout[c2]!!.y).isCloseTo(165f, delta) // 95 + 60 + 10
     }
+
+    // --- ContentMeasurer integration (GAP-L13) ---
+
+    private val mockMeasurer = object : ContentMeasurer {
+        override fun measureIntrinsicSize(element: UIElement, axis: Axis, crossAxisSize: Float): Float {
+            val text = (element.getProperty("Text") as? PropertyValue.Text)?.value ?: return 0f
+            return when (axis) {
+                Axis.HORIZONTAL -> text.length * 10f  // 10px per char
+                Axis.VERTICAL -> 20f
+            }
+        }
+    }
+
+    private val engineWithMeasurer = LayoutEngine(SchemaRegistry.default(), mockMeasurer)
+
+    private fun label(
+        text: String,
+        anchor: AnchorValue? = null
+    ): UIElement {
+        val props = mutableListOf<Pair<String, PropertyValue>>(
+            "Text" to PropertyValue.Text(text, quoted = true)
+        )
+        if (anchor != null) props.add("Anchor" to PropertyValue.Anchor(anchor))
+        return UIElement(
+            type = ElementType("Label"),
+            id = null,
+            properties = PropertyMap.of(*props.toTypedArray())
+        )
+    }
+
+    @Test
+    fun `unsized label in horizontal flow uses content width instead of flex fill`() {
+        val parent = group(
+            layoutMode = "Center",
+            children = listOf(
+                label("Hello"),
+                child(width = 100f)
+            )
+        )
+        val layout = engineWithMeasurer.calculateLayout(parent, parentBounds)
+        val labelBounds = layout[parent.children[0]]!!
+        val fixedBounds = layout[parent.children[1]]!!
+        assertThat(labelBounds.width).isCloseTo(50f, delta)
+        assertThat(fixedBounds.width).isCloseTo(100f, delta)
+    }
+
+    @Test
+    fun `unsized label in vertical flow uses content height instead of flex fill`() {
+        val parent = group(
+            layoutMode = "Top",
+            children = listOf(label("Hi"), child(height = 100f))
+        )
+        val layout = engineWithMeasurer.calculateLayout(parent, parentBounds)
+        val labelBounds = layout[parent.children[0]]!!
+        assertThat(labelBounds.height).isCloseTo(20f, delta)
+    }
+
+    @Test
+    fun `content measurer returning 0 falls back to implicit flex`() {
+        val emptyLabel = UIElement(
+            type = ElementType("Label"),
+            id = null,
+            properties = PropertyMap.of(*emptyArray<Pair<String, PropertyValue>>())
+        )
+        val parent = group(
+            layoutMode = "Center",
+            children = listOf(emptyLabel, child(width = 100f))
+        )
+        val layout = engineWithMeasurer.calculateLayout(parent, parentBounds)
+        val labelBounds = layout[emptyLabel]!!
+        assertThat(labelBounds.width).isCloseTo(300f, delta)
+    }
 }

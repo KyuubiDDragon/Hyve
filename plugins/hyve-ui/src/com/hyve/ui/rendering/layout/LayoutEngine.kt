@@ -124,7 +124,10 @@ private val FLOW_LAYOUT_MODES = FLOW_CONFIGS.keys
  * - No .ui format knowledge - that's in the parser/exporter layers
  * - Recursive layout calculation for nested elements
  */
-class LayoutEngine(private val schema: SchemaRegistry) {
+class LayoutEngine(
+    private val schema: SchemaRegistry,
+    private val contentMeasurer: ContentMeasurer? = null
+) {
     /**
      * Calculate bounds for an element and all its children.
      *
@@ -268,7 +271,7 @@ class LayoutEngine(private val schema: SchemaRegistry) {
             var flexWeight = (child.getProperty("FlexWeight") as? PropertyValue.Number)?.value?.toFloat() ?: 0f
             val childAnchor = child.getProperty("Anchor") as? PropertyValue.Anchor
 
-            val fixedSize = if (flexWeight > 0f) {
+            var fixedSize = if (flexWeight > 0f) {
                 0f
             } else if (isVertical) {
                 childAnchor?.anchor?.height?.let {
@@ -290,7 +293,14 @@ class LayoutEngine(private val schema: SchemaRegistry) {
             // get implicit flex so they fill remaining space. Without content-based sizing,
             // this prevents unsized children (labels, grids) from collapsing to 0.
             if (fixedSize == 0f && flexWeight == 0f) {
-                flexWeight = 1f
+                val axis = if (isVertical) Axis.VERTICAL else Axis.HORIZONTAL
+                val crossAxisSpace = if (isVertical) contentArea.width else contentArea.height
+                val measured = contentMeasurer?.measureIntrinsicSize(child, axis, crossAxisSpace) ?: 0f
+                if (measured > 0f) {
+                    fixedSize = measured
+                } else {
+                    flexWeight = 1f
+                }
             }
 
             ChildInfo(child, fixedSize, flexWeight)
