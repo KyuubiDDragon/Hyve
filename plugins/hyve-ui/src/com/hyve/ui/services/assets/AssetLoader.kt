@@ -221,13 +221,33 @@ class AssetLoader(
         val normalizedPath = relativePath.replace('\\', '/')
 
         try {
-            val zip = getOrOpenZip() ?: return@withContext null
+            val zip = getOrOpenZip()
+            if (zip != null) {
+                val entry = zip.getEntry(normalizedPath)
+                    ?: zip.getEntry("assets/$normalizedPath")
+                if (entry != null) {
+                    return@withContext zip.getInputStream(entry).use { it.readBytes() }
+                }
+            }
 
-            val entry = zip.getEntry(normalizedPath)
-                ?: zip.getEntry("assets/$normalizedPath")
-                ?: return@withContext null
+            // Fall back to disk (same as loadTexture)
+            val clientDir = assetsZipPath.parent?.resolve("Client")
+            if (clientDir != null) {
+                // Try paths relative to the install root
+                val possiblePaths = listOf(
+                    assetsZipPath.parent.resolve(normalizedPath),
+                    clientDir.resolve(normalizedPath.removePrefix("Client/")),
+                    assetsZipPath.parent.resolve(normalizedPath.removePrefix("assets/"))
+                )
+                for (path in possiblePaths) {
+                    val file = path.toFile()
+                    if (file.exists() && file.canRead()) {
+                        return@withContext file.readBytes()
+                    }
+                }
+            }
 
-            zip.getInputStream(entry).use { it.readBytes() }
+            null
         } catch (_: Exception) {
             null
         }
