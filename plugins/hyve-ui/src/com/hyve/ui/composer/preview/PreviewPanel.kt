@@ -105,9 +105,8 @@ fun PreviewPanel(
         )
     }
 
-    val previewTextMeasurer = rememberTextMeasurer()
-    val previewMeasurer = remember(previewTextMeasurer) {
-        ContentMeasurerImpl(previewTextMeasurer) { name, bold ->
+    val previewMeasurer = remember(textMeasurer) {
+        ContentMeasurerImpl(textMeasurer) { name, bold ->
             when (name.lowercase()) {
                 "secondary" -> FontFamily.Serif
                 "monospace" -> FontFamily.Monospace
@@ -115,7 +114,7 @@ fun PreviewPanel(
             }
         }
     }
-    val previewLayoutEngine = LayoutEngine(SchemaRegistry.default(), previewMeasurer)
+    val previewLayoutEngine = remember(previewMeasurer) { LayoutEngine(SchemaRegistry.default(), previewMeasurer) }
     val previewState = remember(previewLayoutEngine) { CanvasState(layoutEngine = previewLayoutEngine) }
 
     // Update the preview state when the element changes

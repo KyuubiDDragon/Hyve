@@ -12,10 +12,10 @@ import java.nio.file.Files
  */
 class GameFontLoader(private val assetLoader: AssetLoader) {
 
-    private val fontFamilyCache = mutableMapOf<String, FontFamily>()
+    private val fontFamilyCache = java.util.concurrent.ConcurrentHashMap<String, FontFamily>()
 
     /** Temp files holding extracted .ttf bytes; kept alive for the FontFamily lifetime. */
-    private val tempFontFiles = mutableMapOf<String, File>()
+    private val tempFontFiles = java.util.concurrent.ConcurrentHashMap<String, File>()
 
     /**
      * Get a Compose FontFamily for a game font name.
