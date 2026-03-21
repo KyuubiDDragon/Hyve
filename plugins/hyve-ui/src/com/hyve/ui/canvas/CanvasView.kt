@@ -113,6 +113,8 @@ fun CanvasView(
                     gameFontLoader.getFontFamily(name, bold)
                 }
             }
+            // Trigger repaint so canvas uses the loaded game fonts
+            textureLoadCounter++
         }
     }
 
