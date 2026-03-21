@@ -123,6 +123,11 @@ class VariableScope(
     fun getLocalVariables(): Map<String, PropertyValue> = variables.toMap()
 
     /**
+     * Get all templates in this scope (not including parents)
+     */
+    fun getLocalTemplates(): Map<String, StyleDefinition> = templateDefinitions.toMap()
+
+    /**
      * Get all imports in this scope (not including parents)
      */
     fun getLocalImports(): Map<String, String> = imports.toMap()

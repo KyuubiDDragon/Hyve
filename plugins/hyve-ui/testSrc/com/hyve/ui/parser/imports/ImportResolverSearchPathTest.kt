@@ -176,6 +176,73 @@ class ImportResolverSearchPathTest {
     }
 
     @Test
+    fun `search path resolves relative import with parent traversal`() {
+        // Arrange: Mirrors the real-world scenario where a mod file at
+        //   project/Common/UI/Custom/StorageDrive.ui
+        // imports $C = "../../Common.ui", which resolves to Common/Common.ui.
+        // That file doesn't exist in the project but does exist in the vanilla search path.
+        val projectDir = tempFolder.newFolder("project")
+        val vanillaDir = tempFolder.newFolder("vanilla")
+
+        // Create the nested directory structure in the project
+        val customDir = File(projectDir, "Common/UI/Custom")
+        customDir.mkdirs()
+        val mainFile = File(customDir, "StorageDrive.ui")
+        mainFile.writeText("Group {}")
+
+        // Create the target file in the vanilla search path at Common/Common.ui
+        val vanillaCommonDir = File(vanillaDir, "Common")
+        vanillaCommonDir.mkdirs()
+        File(vanillaCommonDir, "Common.ui").writeText("@VanillaCommon = 1;")
+
+        val resolver = ImportResolver(
+            baseDirectory = projectDir.toPath(),
+            searchPaths = listOf(vanillaDir.toPath())
+        )
+        val scope = VariableScope(name = "test")
+        val doc = minimalDocument(imports = mapOf(ImportAlias("\$C") to "../../Common.ui"))
+
+        // Act
+        val errors = resolver.resolveImports(doc, mainFile.toPath(), scope)
+
+        // Assert: import resolved via search path directory mirroring
+        assertThat(errors).isEmpty()
+        val resolved = scope.getResolvedImport("C")
+        assertThat(resolved).isNotNull
+        assertThat(resolved!!.getVariable("VanillaCommon")).isNotNull
+    }
+
+    @Test
+    fun `search path fallback does not escape search directory`() {
+        // Arrange: Ensure that deeply relative imports (../../..) cannot escape the search path
+        val projectDir = tempFolder.newFolder("project")
+        val vanillaDir = tempFolder.newFolder("vanilla")
+
+        val customDir = File(projectDir, "A/B/C")
+        customDir.mkdirs()
+        val mainFile = File(customDir, "Deep.ui")
+        mainFile.writeText("Group {}")
+
+        // Place a file ABOVE the search path — it should NOT be resolved
+        val escapeFile = File(tempFolder.root, "Escape.ui")
+        escapeFile.writeText("@Escaped = 1;")
+
+        val resolver = ImportResolver(
+            baseDirectory = projectDir.toPath(),
+            searchPaths = listOf(vanillaDir.toPath())
+        )
+        val scope = VariableScope(name = "test")
+        val doc = minimalDocument(imports = mapOf(ImportAlias("\$X") to "../../../Escape.ui"))
+
+        // Act
+        val errors = resolver.resolveImports(doc, mainFile.toPath(), scope)
+
+        // Assert: file not found (not resolved by escaping the search path)
+        assertThat(errors).hasSize(1)
+        assertThat(errors[0]).isInstanceOf(ImportError.FileNotFound::class.java)
+    }
+
+    @Test
     fun `search path variables are accessible via alias dot notation`() {
         // Arrange: Common.ui defines @Style tuple, accessible as $Common.@Style
         val projectDir = tempFolder.newFolder("project")
@@ -208,5 +275,105 @@ class ImportResolverSearchPathTest {
         val tuple = styleTuple as com.hyve.ui.core.domain.properties.PropertyValue.Tuple
         assertThat(tuple.values).containsKey("TexturePath")
         assertThat(tuple.values).containsKey("Border")
+    }
+
+    @Test
+    fun `search path import includes sibling ui file templates`() {
+        val projectDir = tempFolder.newFolder("project")
+        val vanillaDir = tempFolder.newFolder("vanilla")
+        val vanillaCommonDir = File(vanillaDir, "Common")
+        vanillaCommonDir.mkdirs()
+
+        // Mirror the real-world layout: mod file deep in project tree imports
+        // with parent traversal so the resolved suffix matches vanilla's Common/Common.ui
+        val customDir = File(projectDir, "Common/UI/Custom")
+        customDir.mkdirs()
+        val mainFile = File(customDir, "Main.ui")
+        mainFile.writeText("Group {}")
+
+        File(vanillaCommonDir, "Common.ui").writeText("@CommonVar = 1;")
+        File(vanillaCommonDir, "Container.ui").writeText("""
+            @DecoratedContainer = Group {
+                LayoutMode: Top;
+            };
+        """.trimIndent())
+
+        val resolver = ImportResolver(
+            baseDirectory = projectDir.toPath(),
+            searchPaths = listOf(vanillaDir.toPath())
+        )
+        val scope = VariableScope(name = "test")
+        val doc = minimalDocument(imports = mapOf(ImportAlias("\$C") to "../../Common.ui"))
+
+        val errors = resolver.resolveImports(doc, mainFile.toPath(), scope)
+
+        assertThat(errors).isEmpty()
+        val resolved = scope.getResolvedImport("C")
+        assertThat(resolved).isNotNull
+        assertThat(resolved!!.getVariable("CommonVar")).isNotNull
+        assertThat(resolved.getTemplate("DecoratedContainer")).isNotNull
+    }
+
+    @Test
+    fun `search path sibling scan does not include subdirectories`() {
+        val projectDir = tempFolder.newFolder("project")
+        val vanillaDir = tempFolder.newFolder("vanilla")
+        val vanillaCommonDir = File(vanillaDir, "Common")
+        vanillaCommonDir.mkdirs()
+        val subDir = File(vanillaCommonDir, "SubFolder")
+        subDir.mkdirs()
+
+        val customDir = File(projectDir, "Common/UI/Custom")
+        customDir.mkdirs()
+        val mainFile = File(customDir, "Main.ui")
+        mainFile.writeText("Group {}")
+
+        File(vanillaCommonDir, "Common.ui").writeText("@CommonVar = 1;")
+        File(subDir, "Deep.ui").writeText("@DeepTemplate = Group {};")
+
+        val resolver = ImportResolver(
+            baseDirectory = projectDir.toPath(),
+            searchPaths = listOf(vanillaDir.toPath())
+        )
+        val scope = VariableScope(name = "test")
+        val doc = minimalDocument(imports = mapOf(ImportAlias("\$C") to "../../Common.ui"))
+
+        val errors = resolver.resolveImports(doc, mainFile.toPath(), scope)
+
+        assertThat(errors).isEmpty()
+        val resolved = scope.getResolvedImport("C")
+        assertThat(resolved).isNotNull
+        assertThat(resolved!!.getTemplate("DeepTemplate")).isNull()
+    }
+
+    @Test
+    fun `primary file definitions take priority over sibling definitions`() {
+        val projectDir = tempFolder.newFolder("project")
+        val vanillaDir = tempFolder.newFolder("vanilla")
+        val vanillaCommonDir = File(vanillaDir, "Common")
+        vanillaCommonDir.mkdirs()
+
+        val customDir = File(projectDir, "Common/UI/Custom")
+        customDir.mkdirs()
+        val mainFile = File(customDir, "Main.ui")
+        mainFile.writeText("Group {}")
+
+        File(vanillaCommonDir, "Common.ui").writeText("@Shared = 42;")
+        File(vanillaCommonDir, "Other.ui").writeText("@Shared = 99;")
+
+        val resolver = ImportResolver(
+            baseDirectory = projectDir.toPath(),
+            searchPaths = listOf(vanillaDir.toPath())
+        )
+        val scope = VariableScope(name = "test")
+        val doc = minimalDocument(imports = mapOf(ImportAlias("\$C") to "../../Common.ui"))
+
+        val errors = resolver.resolveImports(doc, mainFile.toPath(), scope)
+
+        assertThat(errors).isEmpty()
+        val resolved = scope.getResolvedImport("C")
+        assertThat(resolved).isNotNull
+        val shared = resolved!!.getVariable("Shared") as? com.hyve.ui.core.domain.properties.PropertyValue.Number
+        assertThat(shared?.value).isEqualTo(42.0)
     }
 }

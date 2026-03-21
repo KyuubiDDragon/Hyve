@@ -63,21 +63,49 @@ class ImportResolver(
             val resolvedPath = resolvePath(documentPath, importPath)
 
             // Try to resolve and parse the imported file
+            var resolvedViaSearchPath = false
+            var resolvedFilePath = resolvedPath
             var result = resolveAndParse(resolvedPath, aliasName)
 
-            // If file not found, try fallback search paths
+            // If file not found, try fallback search paths.
+            // Import paths may contain relative components (e.g. "../../Common.ui") that are
+            // relative to the document's position within its resource tree. Resolving such a
+            // path directly against a search-path root would escape the directory. Instead,
+            // resolve the import relative to the document to get the intended target path, then
+            // match progressively longer suffixes of that path against each search path.
             if (result is ImportResult.FileNotFound && searchPaths.isNotEmpty()) {
-                for (searchPath in searchPaths) {
-                    val fallbackPath = searchPath.resolve(importPath).normalize()
-                    if (fallbackPath.exists()) {
-                        result = resolveAndParse(fallbackPath, aliasName)
-                        if (result is ImportResult.Success) break
+                // The primary resolution tells us the intended target (e.g. .../Common/Common.ui)
+                // even though the file doesn't exist at that location.
+                val primaryResolved = resolvedPath
+
+                outer@ for (searchPath in searchPaths) {
+                    // Try progressively longer suffixes of the resolved target path against
+                    // the search path, most specific first. For example, for a resolved path
+                    // ending in .../Common/Common.ui:
+                    //   suffixLen=2: Common/Common.ui  → searchPath/Common/Common.ui ✓
+                    //   suffixLen=1: Common.ui          → searchPath/Common.ui
+                    val nameCount = primaryResolved.nameCount
+                    for (suffixLen in minOf(nameCount, 10) downTo 1) {
+                        val suffix = primaryResolved.subpath(nameCount - suffixLen, nameCount)
+                        val candidate = searchPath.resolve(suffix).normalize()
+                        // Safety: ensure the resolved candidate stays within the search path
+                        if (candidate.startsWith(searchPath) && candidate.exists()) {
+                            result = resolveAndParse(candidate, aliasName)
+                            if (result is ImportResult.Success) {
+                                resolvedViaSearchPath = true
+                                resolvedFilePath = candidate
+                                break@outer
+                            }
+                        }
                     }
                 }
             }
 
             when (result) {
                 is ImportResult.Success -> {
+                    if (resolvedViaSearchPath) {
+                        mergeSiblingDefinitions(resolvedFilePath, result.scope)
+                    }
                     scope.setResolvedImport(aliasName, result.scope)
                 }
                 is ImportResult.FileNotFound -> {
@@ -177,6 +205,48 @@ class ImportResolver(
                 )
                 scope.defineVariable(styleName.value, tupleValue)
             }
+        }
+    }
+
+    /**
+     * Scan sibling .ui files in the same directory and merge their
+     * templates/variables into the given scope. Uses resolveAndParse for
+     * caching and transitive import resolution.
+     *
+     * - Only immediate siblings (not subdirectories)
+     * - Primary file's definitions take priority (already in scope)
+     * - Among siblings, first-encountered-wins (alphabetical order)
+     */
+    private fun mergeSiblingDefinitions(primaryFile: Path, primaryScope: VariableScope) {
+        val parentDir = primaryFile.parent ?: return
+        val primaryNormalized = primaryFile.toAbsolutePath().normalize()
+
+        try {
+            val siblings = parentDir.toFile().listFiles { f ->
+                f.isFile && f.extension.equals("ui", ignoreCase = true) &&
+                    f.toPath().toAbsolutePath().normalize() != primaryNormalized
+            }?.sortedBy { it.name } ?: return
+
+            for (siblingFile in siblings) {
+                val siblingPath = siblingFile.toPath()
+
+                val siblingResult = resolveAndParse(siblingPath, siblingFile.nameWithoutExtension)
+                if (siblingResult is ImportResult.Success) {
+                    val siblingScope = siblingResult.scope
+                    for ((name, def) in siblingScope.getLocalTemplates()) {
+                        if (primaryScope.getTemplate(name) == null) {
+                            primaryScope.defineTemplate(name, def)
+                        }
+                    }
+                    for ((name, value) in siblingScope.getLocalVariables()) {
+                        if (primaryScope.getVariable(name) == null) {
+                            primaryScope.defineVariable(name, value)
+                        }
+                    }
+                }
+            }
+        } catch (_: Exception) {
+            // Silently skip if directory listing fails
         }
     }
 
