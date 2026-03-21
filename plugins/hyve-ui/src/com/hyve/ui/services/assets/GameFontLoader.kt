@@ -1,6 +1,7 @@
 package com.hyve.ui.services.assets
 
 import androidx.compose.ui.text.font.FontFamily
+import com.intellij.openapi.diagnostic.Logger
 import java.io.File
 import java.nio.file.Files
 
@@ -26,6 +27,7 @@ class GameFontLoader(private val assetLoader: AssetLoader) {
         fontFamilyCache[ttfFilename]?.let { return it }
 
         val zipPath = fontZipPath(ttfFilename)
+        LOG.info("Loading font: $ttfFilename from $zipPath")
         val bytes = assetLoader.readBytes(zipPath)
         val family = if (bytes != null) {
             try {
@@ -33,11 +35,15 @@ class GameFontLoader(private val assetLoader: AssetLoader) {
                 tempFile.deleteOnExit()
                 tempFile.writeBytes(bytes)
                 tempFontFiles[ttfFilename] = tempFile
-                FontFamily(androidx.compose.ui.text.platform.Font(tempFile))
+                val loaded = FontFamily(androidx.compose.ui.text.platform.Font(tempFile))
+                LOG.info("Font loaded successfully: $ttfFilename (${bytes.size} bytes)")
+                loaded
             } catch (e: Exception) {
+                LOG.warn("Font loading failed for $ttfFilename: ${e.message}", e)
                 fallbackFontFamily(fontName)
             }
         } else {
+            LOG.warn("Font bytes not found: $zipPath (readBytes returned null)")
             fallbackFontFamily(fontName)
         }
 
@@ -61,6 +67,7 @@ class GameFontLoader(private val assetLoader: AssetLoader) {
     }
 
     companion object {
+        private val LOG = Logger.getInstance(GameFontLoader::class.java)
         private const val FONT_PATH_PREFIX = "Client/Data/Shared/Fonts/"
 
         private val FONT_MAP = mapOf(
