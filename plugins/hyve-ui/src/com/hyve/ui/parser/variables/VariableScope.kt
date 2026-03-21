@@ -153,6 +153,16 @@ class VariableScope(
     }
 
     /**
+     * Get all resolved import scopes including parent scopes (child overrides parent)
+     */
+    fun getAllResolvedImports(): Map<String, VariableScope> {
+        val result = mutableMapOf<String, VariableScope>()
+        parent?.getAllResolvedImports()?.let { result.putAll(it) }
+        result.putAll(resolvedImports)
+        return result
+    }
+
+    /**
      * Create a child scope for local variable definitions
      */
     fun createChildScope(name: String = "child"): VariableScope {

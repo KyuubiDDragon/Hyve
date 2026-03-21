@@ -337,7 +337,24 @@ class VariableAwareParser private constructor(
         val template = scope.resolveImportedTemplate(alias, templateName)
             ?: return expandChildren(element, scope) // Template not found, graceful fallback
 
-        return expandWithTemplate(element, template, scope)
+        // Create a merged scope: the imported file's scope provides variables
+        // defined alongside the template (e.g., @TitleHeight = 38 in Container.ui),
+        // while the current scope provides the caller's overrides and imports.
+        val importedScope = scope.getResolvedImport(alias)
+        val templateScope = if (importedScope != null) {
+            val merged = importedScope.createChildScope("template:$templateName")
+            // Carry forward the current scope's imports and variables as overrides
+            for ((k, v) in scope.getAllVariables()) merged.defineVariable(k, v)
+            for ((k, v) in scope.getAllImports()) merged.defineImport(k, v)
+            for ((k, v) in scope.getLocalTemplates()) merged.defineTemplate(k, v)
+            // Carry forward resolved imports so nested $refs work
+            for ((k, v) in scope.getAllResolvedImports()) merged.setResolvedImport(k, v)
+            merged
+        } else {
+            scope
+        }
+
+        return expandWithTemplate(element, template, templateScope)
     }
 
     /**
