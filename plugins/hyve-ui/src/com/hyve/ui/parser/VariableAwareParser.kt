@@ -342,7 +342,13 @@ class VariableAwareParser private constructor(
             val concreteType = mapAbstractType(templateName, emptyMap())
             val props = mutableMapOf<PropertyName, PropertyValue>()
             for (entry in element.properties.entries()) {
-                if (entry.key.value != "_variableRef") {
+                val key = entry.key.value
+                if (key == "_variableRef") continue
+                if (key.startsWith("@")) {
+                    // Convert @VarName overrides to direct properties (no template to override)
+                    // e.g., @Anchor = (Width: 75) → Anchor: (Width: 75)
+                    props[PropertyName(key.removePrefix("@"))] = entry.value
+                } else {
                     props[entry.key] = entry.value
                 }
             }
