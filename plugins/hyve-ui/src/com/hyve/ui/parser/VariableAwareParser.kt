@@ -335,7 +335,31 @@ class VariableAwareParser private constructor(
             ?: return expandChildren(element, scope)
 
         val template = scope.resolveImportedTemplate(alias, templateName)
-            ?: return expandChildren(element, scope) // Template not found, graceful fallback
+        if (template == null && scope.getResolvedImport(alias) != null) {
+            // Import exists but template not found — treat templateName as an element type.
+            // e.g., $C.@NumberField → create a NumberField element with instance properties.
+            // This handles built-in element types referenced via import syntax.
+            val concreteType = mapAbstractType(templateName, emptyMap())
+            val props = mutableMapOf<PropertyName, PropertyValue>()
+            for (entry in element.properties.entries()) {
+                if (entry.key.value != "_variableRef") {
+                    props[entry.key] = entry.value
+                }
+            }
+            // Preserve the variable ref for export round-trip
+            props[PropertyName("_variableRef")] = PropertyValue.Text(refText, quoted = false)
+            val expandedChildren = element.children.map { expandElement(it, scope) }
+            return UIElement(
+                type = ElementType(concreteType),
+                id = element.id,
+                properties = PropertyMap.of(*props.map { it.key to it.value }.toTypedArray()),
+                children = expandedChildren,
+                metadata = element.metadata
+            )
+        }
+        if (template == null) {
+            return expandChildren(element, scope) // Import not resolved, keep as-is
+        }
 
         // Create a merged scope: the imported file's scope provides variables
         // defined alongside the template (e.g., @TitleHeight = 38 in Container.ui),
