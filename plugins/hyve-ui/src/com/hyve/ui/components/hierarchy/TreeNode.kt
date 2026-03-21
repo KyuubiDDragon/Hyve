@@ -43,6 +43,7 @@ import org.jetbrains.jewel.ui.component.Icon
 import org.jetbrains.jewel.ui.component.IconButton
 import org.jetbrains.jewel.ui.icons.AllIconsKeys
 import com.hyve.ui.core.domain.elements.UIElement
+import com.hyve.ui.core.domain.elements.hierarchyDisplayName
 import com.hyve.ui.core.id.ElementId
 import com.hyve.ui.registry.ElementTypeRegistry
 import com.hyve.ui.settings.TextInputFocusState
@@ -135,7 +136,7 @@ fun TreeNode(
     )
 
     // Display name: user-defined ID, or fallback to Type_index if no ID
-    val displayName = element.id?.value ?: "${element.type.value}_${index + 1}"
+    val displayName = element.hierarchyDisplayName()
 
     // Tooltip shows the element type
     val tooltipText = element.type.value

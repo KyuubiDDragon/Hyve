@@ -28,6 +28,7 @@ import org.jetbrains.jewel.ui.component.Divider
 import org.jetbrains.jewel.ui.icons.AllIconsKeys
 import org.jetbrains.jewel.ui.Orientation
 import com.hyve.ui.core.domain.elements.UIElement
+import com.hyve.ui.core.domain.elements.hierarchyDisplayName
 import com.hyve.ui.core.domain.elements.ElementMetadata
 import com.hyve.ui.core.domain.properties.PropertyMap
 import com.hyve.ui.core.domain.properties.PropertyValue
@@ -163,16 +164,32 @@ fun HierarchyTree(
                     }
 
                     if (filteredRoot != null) {
-                        HierarchyTreeNode(
-                            element = filteredRoot,
-                            depth = 0,
-                            index = 0,
-                            isRoot = true,  // This is the actual root element
-                            canvasState = canvasState,
-                            treeState = state,
-                            selectedElements = selectedElements,
-                            onOpenComposer = onOpenComposer
-                        )
+                        val isSyntheticRoot = filteredRoot.type.value == "Root"
+                        if (isSyntheticRoot) {
+                            filteredRoot.children.forEachIndexed { index, child ->
+                                HierarchyTreeNode(
+                                    element = child,
+                                    depth = 0,
+                                    index = index,
+                                    isRoot = false,
+                                    canvasState = canvasState,
+                                    treeState = state,
+                                    selectedElements = selectedElements,
+                                    onOpenComposer = onOpenComposer
+                                )
+                            }
+                        } else {
+                            HierarchyTreeNode(
+                                element = filteredRoot,
+                                depth = 0,
+                                index = 0,
+                                isRoot = true,
+                                canvasState = canvasState,
+                                treeState = state,
+                                selectedElements = selectedElements,
+                                onOpenComposer = onOpenComposer
+                            )
+                        }
                     } else if (state.searchQuery.isNotBlank()) {
                         // No matches
                         Box(
@@ -475,7 +492,7 @@ private fun renameElement(element: UIElement, newName: String, canvasState: Canv
         return
     }
 
-    val oldName = element.id?.value ?: element.type.value
+    val oldName = element.hierarchyDisplayName()
 
     // Create new element with updated ID and execute via command system
     // so the rename is tracked as a delta for the export pipeline
@@ -495,7 +512,7 @@ private fun renameElement(element: UIElement, newName: String, canvasState: Canv
 private fun toggleElementVisibility(element: UIElement, canvasState: CanvasState) {
     val newVisible = !element.metadata.visible
     canvasState.updateElementMetadata(element) { it.copy(visible = newVisible) }
-    val name = element.id?.value ?: element.type.value
+    val name = element.hierarchyDisplayName()
     canvasState.reportStatus(if (newVisible) "Show $name" else "Hide $name")
 }
 
@@ -508,7 +525,7 @@ private fun toggleElementVisibility(element: UIElement, canvasState: CanvasState
 private fun toggleElementLock(element: UIElement, canvasState: CanvasState) {
     val newLocked = !element.metadata.locked
     canvasState.updateElementMetadata(element) { it.copy(locked = newLocked) }
-    val name = element.id?.value ?: element.type.value
+    val name = element.hierarchyDisplayName()
     canvasState.reportStatus(if (newLocked) "Lock $name" else "Unlock $name")
 }
 
@@ -829,7 +846,7 @@ private fun filterElement(element: UIElement, query: String): UIElement? {
 
     // Check if this element matches
     val thisMatches = element.type.value.lowercase().contains(queryLower) ||
-            (element.id?.value?.lowercase()?.contains(queryLower) == true)
+            element.hierarchyDisplayName().lowercase().contains(queryLower)
 
     // Filter children recursively
     val filteredChildren = element.children.mapNotNull { filterElement(it, query) }
