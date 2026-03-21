@@ -445,8 +445,13 @@ class VariableAwareParser private constructor(
         }
         mergedChildren.addAll(regularChildren)
 
-        // 5. Recursively expand merged children
-        val expandedChildren = mergedChildren.map { expandElement(it, scope) }
+        // 5. Evaluate merged children with template scope to resolve references
+        //    from the template's source file (e.g., @TitleStyle in instance overrides
+        //    that merge into template children from Container.ui)
+        val evaluatedChildren = mergedChildren.map { evaluateElement(it, templateEvaluator) }
+
+        // 6. Recursively expand evaluated children (handles nested template refs)
+        val expandedChildren = evaluatedChildren.map { expandElement(it, scope) }
 
         return UIElement(
             type = ElementType(concreteType),
