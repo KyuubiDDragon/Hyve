@@ -25,8 +25,11 @@ import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.hyve.ui.rendering.layout.ContentMeasurerImpl
 import com.hyve.common.compose.HyveThemeColors
 import com.hyve.ui.settings.AssetSettings
 import com.hyve.ui.editor.components.DraggableDivider
@@ -255,11 +258,6 @@ private fun EditorMainContent(
     // Track status messages from canvas operations
     var statusMessage by remember { mutableStateOf<String?>(null) }
 
-    // Create canvas state with status callback
-    val canvasState = rememberCanvasState(
-        onStatusChange = { message -> statusMessage = message }
-    )
-
     // Create toolbox state for drag-to-canvas
     val toolboxState = rememberElementToolboxState()
 
@@ -288,6 +286,27 @@ private fun EditorMainContent(
     }
 
     val gameFontLoader = remember(assetLoader) { GameFontLoader(assetLoader) }
+
+    val textMeasurer = rememberTextMeasurer()
+    val contentMeasurer = remember(textMeasurer, gameFontLoader) {
+        ContentMeasurerImpl(
+            textMeasurer = textMeasurer,
+            fontResolver = { name, bold ->
+                gameFontLoader.getCachedFontFamily(name, bold)
+                    ?: when (name.lowercase()) {
+                        "secondary" -> FontFamily.Serif
+                        "monospace" -> FontFamily.Monospace
+                        else -> FontFamily.SansSerif
+                    }
+            }
+        )
+    }
+
+    // Create canvas state with status callback
+    val canvasState = rememberCanvasState(
+        onStatusChange = { message -> statusMessage = message },
+        contentMeasurer = contentMeasurer
+    )
 
     // Initialize RuntimeSchemaRegistry - auto-discovers from Client folder if configured
     // Uses cached schema if available, otherwise discovers in background

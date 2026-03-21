@@ -36,9 +36,11 @@ import com.hyve.ui.canvas.CanvasState
 import com.hyve.ui.composer.model.ElementDefinition
 import com.hyve.ui.composer.model.applyTo
 import com.hyve.ui.core.domain.elements.UIElement
+import com.hyve.ui.rendering.layout.ContentMeasurerImpl
 import com.hyve.ui.rendering.layout.ElementBounds
 import com.hyve.ui.rendering.layout.LayoutEngine
 import com.hyve.ui.rendering.layout.Rect
+import androidx.compose.ui.text.font.FontFamily
 import com.hyve.ui.rendering.painter.CanvasPainter
 import com.hyve.ui.schema.SchemaRegistry
 import com.hyve.ui.services.assets.AssetLoader
@@ -88,10 +90,7 @@ fun PreviewPanel(
         }
     }
 
-    // Layout engine for computing element bounds
-    val layoutEngine = remember { LayoutEngine(SchemaRegistry.default()) }
-
-    // Text measurer for CanvasPainter
+    // Text measurer for CanvasPainter and ContentMeasurer
     val textMeasurer = rememberTextMeasurer()
 
     // Track texture loading to trigger recomposition when async textures finish
@@ -106,8 +105,18 @@ fun PreviewPanel(
         )
     }
 
-    // Create a lightweight CanvasState for preview rendering
-    val previewState = remember { CanvasState(layoutEngine = layoutEngine) }
+    val previewTextMeasurer = rememberTextMeasurer()
+    val previewMeasurer = remember(previewTextMeasurer) {
+        ContentMeasurerImpl(previewTextMeasurer) { name, bold ->
+            when (name.lowercase()) {
+                "secondary" -> FontFamily.Serif
+                "monospace" -> FontFamily.Monospace
+                else -> FontFamily.SansSerif
+            }
+        }
+    }
+    val previewLayoutEngine = LayoutEngine(SchemaRegistry.default(), previewMeasurer)
+    val previewState = remember(previewLayoutEngine) { CanvasState(layoutEngine = previewLayoutEngine) }
 
     // Update the preview state when the element changes
     LaunchedEffect(previewElement) {

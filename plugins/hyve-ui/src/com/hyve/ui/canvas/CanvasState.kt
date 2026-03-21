@@ -23,6 +23,7 @@ import com.hyve.ui.state.command.*
 import com.hyve.ui.schema.SchemaRegistry
 import com.hyve.ui.schema.ElementSchema
 import com.hyve.ui.schema.RuntimeSchemaRegistry
+import com.hyve.ui.rendering.layout.ContentMeasurer
 import java.io.File
 
 /**
@@ -1993,11 +1994,12 @@ enum class ReorderDirection {
 fun rememberCanvasState(
     initialZoom: Float = 1.0f,
     initialPan: Offset = Offset.Zero,
-    onStatusChange: ((String) -> Unit)? = null
+    onStatusChange: ((String) -> Unit)? = null,
+    contentMeasurer: ContentMeasurer? = null
 ): CanvasState {
     // Create layout engine inside remember to ensure stability
-    return remember(onStatusChange) {
-        val layoutEngine = LayoutEngine(SchemaRegistry.default())
+    return remember(onStatusChange, contentMeasurer) {
+        val layoutEngine = LayoutEngine(SchemaRegistry.default(), contentMeasurer)
         CanvasState(
             layoutEngine = layoutEngine,
             initialZoom = initialZoom,
