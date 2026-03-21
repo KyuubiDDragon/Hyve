@@ -3136,8 +3136,11 @@ class CanvasPainter(
     private val VIEWPORT_BG = Color(0xFF1A1A2E)
     private val VIEWPORT_BORDER = Color(0xFF3D3D54)
     private val BADGE_COLOR = Color(0xFF5D5D5D)
-    private val SLOT_BORDER = Color(0xFF4A4A5A)
-    private val SLOT_FILL = Color(0xFF22223A)
+    // Slot colors from Game/UI/DesignSystem/Colors.xaml:
+    // BackgroundSlot: linear gradient #2F3D4D → #293645 (we use the average)
+    // BorderSlot: Blue1000 = #262D3B
+    private val SLOT_BORDER = Color(0xFF262D3B)
+    private val SLOT_FILL = Color(0xFF2C3949)
     private val ITEM_ICON_COLOR = Color(0xFF8AA85D)  // muted green
     private val BLOCK_COLOR = Color(0xFF5D8AA8)       // steel blue
     private val CHARACTER_COLOR = Color(0xFF8A5DA8)   // muted purple
