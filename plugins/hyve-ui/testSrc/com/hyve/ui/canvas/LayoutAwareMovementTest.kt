@@ -354,7 +354,7 @@ class LayoutAwareMovementTest {
     }
 
     @Test
-    fun `should not consider element in LayoutMode Middle as layout-managed`() {
+    fun `should consider element in LayoutMode Middle as layout-managed`() {
         val state = createState()
         val child = element(id = "dialog", properties = mapOf("Anchor" to anchor(width = 400f)))
         val parent = element(
@@ -366,7 +366,7 @@ class LayoutAwareMovementTest {
         state.setRootElement(root)
 
         val dialog = state.rootElement.value!!.children[0].children[0]
-        assertThat(state.isLayoutManaged(dialog)).isFalse()
+        assertThat(state.isLayoutManaged(dialog)).isTrue()
     }
 
     @Test
@@ -422,7 +422,7 @@ class LayoutAwareMovementTest {
     }
 
     @Test
-    fun `getParentLayoutMode should return null for Middle-layout parent`() {
+    fun `getParentLayoutMode should return Middle for Middle-layout parent`() {
         val state = createState()
         val child = element(id = "c1")
         val parent = element(
@@ -434,7 +434,7 @@ class LayoutAwareMovementTest {
         state.setRootElement(root)
 
         val c = state.rootElement.value!!.children[0].children[0]
-        assertThat(state.getParentLayoutMode(c)).isNull()
+        assertThat(state.getParentLayoutMode(c)).isEqualTo("Middle")
     }
 
     @Test
