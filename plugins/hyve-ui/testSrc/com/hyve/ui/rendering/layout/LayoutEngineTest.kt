@@ -814,6 +814,94 @@ class LayoutEngineTest {
         assertThat(layout[c2]!!.y).isCloseTo(165f, delta) // 95 + 60 + 10
     }
 
+    // --- Flow Anchor Margins (GAP-L14) ---
+
+    private fun childWithAnchor(anchor: AnchorValue, text: String? = null): UIElement {
+        val props = mutableListOf<Pair<String, PropertyValue>>(
+            "Anchor" to PropertyValue.Anchor(anchor)
+        )
+        if (text != null) props.add("Text" to PropertyValue.Text(text, quoted = true))
+        return UIElement(
+            type = ElementType("Label"),
+            id = null,
+            properties = PropertyMap.of(*props.toTypedArray())
+        )
+    }
+
+    @Test
+    fun `Right anchor in horizontal flow acts as after-margin`() {
+        val child1 = childWithAnchor(AnchorValue(
+            width = AnchorDimension.Absolute(100f),
+            right = AnchorDimension.Absolute(8f)
+        ))
+        val child2 = childWithAnchor(AnchorValue(
+            width = AnchorDimension.Absolute(100f)
+        ))
+        val parent = group(layoutMode = "Center", children = listOf(child1, child2))
+        val layout = engine.calculateLayout(parent, parentBounds)
+        val b1 = layout[child1]!!
+        val b2 = layout[child2]!!
+        assertThat(b1.width).isCloseTo(100f, delta)
+        assertThat(b2.width).isCloseTo(100f, delta)
+        assertThat(b2.bounds.x - (b1.bounds.x + b1.width)).isCloseTo(8f, delta)
+    }
+
+    @Test
+    fun `Left anchor in horizontal flow acts as before-margin`() {
+        val child1 = childWithAnchor(AnchorValue(width = AnchorDimension.Absolute(100f)))
+        val child2 = childWithAnchor(AnchorValue(
+            width = AnchorDimension.Absolute(100f),
+            left = AnchorDimension.Absolute(4f)
+        ))
+        val parent = group(layoutMode = "Center", children = listOf(child1, child2))
+        val layout = engine.calculateLayout(parent, parentBounds)
+        val b1 = layout[child1]!!
+        val b2 = layout[child2]!!
+        assertThat(b2.bounds.x - (b1.bounds.x + b1.width)).isCloseTo(4f, delta)
+    }
+
+    @Test
+    fun `Top anchor in vertical flow acts as before-margin`() {
+        val child1 = childWithAnchor(AnchorValue(height = AnchorDimension.Absolute(50f)))
+        val child2 = childWithAnchor(AnchorValue(
+            height = AnchorDimension.Absolute(50f),
+            top = AnchorDimension.Absolute(8f)
+        ))
+        val parent = group(layoutMode = "Top", children = listOf(child1, child2))
+        val layout = engine.calculateLayout(parent, parentBounds)
+        val b1 = layout[child1]!!
+        val b2 = layout[child2]!!
+        assertThat(b2.bounds.y - (b1.bounds.y + b1.height)).isCloseTo(8f, delta)
+    }
+
+    @Test
+    fun `cross-axis anchor is still positional in flow layout`() {
+        val child1 = childWithAnchor(AnchorValue(
+            width = AnchorDimension.Absolute(100f),
+            height = AnchorDimension.Absolute(50f),
+            bottom = AnchorDimension.Absolute(8f)
+        ))
+        val parent = group(layoutMode = "Center", children = listOf(child1))
+        val layout = engine.calculateLayout(parent, parentBounds)
+        val b1 = layout[child1]!!
+        // Cross-axis: Bottom:8 + Height:50 → y = 300 - 8 - 50 = 242
+        assertThat(b1.bounds.y).isCloseTo(242f, delta)
+        assertThat(b1.height).isCloseTo(50f, delta)
+    }
+
+    @Test
+    fun `margin at non-zero content area offset produces correct delta`() {
+        val offsetParent = Rect(100f, 50f, 400f, 300f)
+        val child1 = childWithAnchor(AnchorValue(
+            width = AnchorDimension.Absolute(100f),
+            left = AnchorDimension.Absolute(8f)
+        ))
+        val parent = group(layoutMode = "Left", children = listOf(child1))
+        val layout = engine.calculateLayout(parent, offsetParent)
+        val b1 = layout[child1]!!
+        assertThat(b1.bounds.x).isCloseTo(108f, delta)
+    }
+
     // --- ContentMeasurer integration (GAP-L13) ---
 
     private val mockMeasurer = object : ContentMeasurer {

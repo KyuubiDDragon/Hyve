@@ -5,6 +5,7 @@ package com.hyve.ui.rendering.layout
 import com.hyve.ui.core.domain.elements.UIElement
 import com.hyve.ui.core.domain.properties.PropertyValue
 import com.hyve.ui.core.domain.anchor.AnchorDimension
+import com.hyve.ui.core.domain.anchor.AnchorValue
 import com.hyve.ui.rendering.painter.resolveStyleToTuple
 import com.hyve.ui.schema.SchemaRegistry
 
@@ -306,39 +307,92 @@ class LayoutEngine(
             ChildInfo(child, fixedSize, flexWeight)
         }
 
+        val totalMargins = childInfos.sumOf { (child, _, _) ->
+            val childAnchor = (child.getProperty("Anchor") as? PropertyValue.Anchor)?.anchor
+            val (before, after) = extractFlowMargins(childAnchor, isVertical, contentArea)
+            (before + after).toDouble()
+        }.toFloat()
+
         val totalFixed = childInfos.sumOf { it.fixedSize.toDouble() }.toFloat()
         val totalWeight = childInfos.sumOf { it.flexWeight.toDouble() }.toFloat()
         val totalSpacing = if (childInfos.size > 1) spacing * (childInfos.size - 1) else 0f
-        val remainingSpace = (totalSpace - totalFixed - totalSpacing).coerceAtLeast(0f)
+        val remainingSpace = (totalSpace - totalFixed - totalSpacing - totalMargins).coerceAtLeast(0f)
 
         // Pass 2: place children forward (always in document order)
         var currentOffset = 0f
 
         childInfos.forEach { (child, fixedSize, flexWeight) ->
+            val childAnchor = (child.getProperty("Anchor") as? PropertyValue.Anchor)?.anchor
+            val (beforeMargin, afterMargin) = extractFlowMargins(childAnchor, isVertical, contentArea)
+
+            currentOffset += beforeMargin
+
             val childSize = if (flexWeight > 0f && totalWeight > 0f) {
                 remainingSpace * (flexWeight / totalWeight)
             } else {
                 fixedSize
             }
 
-            val childRect = if (isVertical) {
+            // Build slot rect: flow-axis from placement, cross-axis from content area
+            val slotRect = if (isVertical) {
                 Rect(contentArea.x, contentArea.y + currentOffset, contentArea.width, childSize)
             } else {
                 Rect(contentArea.x + currentOffset, contentArea.y, childSize, contentArea.height)
             }
 
-            calculateElementBounds(child, childRect, results)
+            // Resolve cross-axis via AnchorCalculator (flow-axis fields nulled)
+            val crossAnchor = crossAxisOnlyAnchor(childAnchor, isVertical)
+            val crossBounds = AnchorCalculator.calculateBounds(crossAnchor, slotRect)
 
-            // Advance offset to the child's actual visual end position.
-            val actualBounds = results[child]?.bounds
-            currentOffset = if (isVertical) {
-                actualBounds?.let { it.y + it.height - contentArea.y }
-                    ?: (currentOffset + childSize)
+            // Compose final rect
+            val finalRect = if (isVertical) {
+                Rect(crossBounds.x, slotRect.y, crossBounds.width, slotRect.height)
             } else {
-                actualBounds?.let { it.x + it.width - contentArea.x }
-                    ?: (currentOffset + childSize)
+                Rect(slotRect.x, crossBounds.y, slotRect.width, crossBounds.height)
             }
 
+            // Apply MinWidth/MaxWidth constraints
+            val minWidth = (resolveProperty(child, "MinWidth") as? PropertyValue.Number)?.value?.toFloat()
+            val maxWidth = (resolveProperty(child, "MaxWidth") as? PropertyValue.Number)?.value?.toFloat()
+            val constrainedRect = if (minWidth != null || maxWidth != null) {
+                val w = finalRect.width
+                    .let { w -> if (minWidth != null && w < minWidth) minWidth else w }
+                    .let { w -> if (maxWidth != null && w > maxWidth) maxWidth else w }
+                if (w != finalRect.width) Rect(finalRect.x, finalRect.y, w, finalRect.height)
+                else finalRect
+            } else finalRect
+
+            // Store bounds
+            val elementBounds = ElementBounds(
+                elementId = child.id,
+                bounds = constrainedRect,
+                visible = child.metadata.visible
+            )
+            results[child] = elementBounds
+
+            // Recurse into children
+            val childLayoutMode = (resolveProperty(child, "LayoutMode") as? PropertyValue.Text)?.value
+            if (childLayoutMode != null && childLayoutMode in MANAGED_LAYOUT_MODES) {
+                val childPadding = readPadding(child)
+                val childContentArea = constrainedRect.inset(childPadding)
+                if (childLayoutMode in FLOW_LAYOUT_MODES) {
+                    layoutFlowChildren(child, childLayoutMode, childContentArea, results)
+                } else if (childLayoutMode == "LeftCenterWrap") {
+                    layoutWrapChildren(child, childContentArea, results)
+                } else if (childLayoutMode == "Full") {
+                    child.children.forEach { grandchild ->
+                        calculateElementBounds(grandchild, childContentArea, results)
+                    }
+                }
+            } else {
+                val childPadding = readPadding(child)
+                val childContentArea = constrainedRect.inset(childPadding)
+                child.children.forEach { grandchild ->
+                    calculateElementBounds(grandchild, childContentArea, results)
+                }
+            }
+
+            currentOffset += childSize + afterMargin
             if (spacing > 0f) currentOffset += spacing
         }
 
@@ -454,6 +508,32 @@ class LayoutEngine(
         }
         element.children.forEach { child ->
             shiftBoundsRecursive(child, dx, dy, results)
+        }
+    }
+
+    private fun resolveMargin(dimension: AnchorDimension?, totalSize: Float): Float {
+        return when (dimension) {
+            is AnchorDimension.Absolute -> dimension.pixels
+            is AnchorDimension.Relative -> dimension.ratio * totalSize
+            null -> 0f
+        }
+    }
+
+    private fun extractFlowMargins(anchor: AnchorValue?, isVertical: Boolean, contentArea: Rect): Pair<Float, Float> {
+        if (anchor == null) return 0f to 0f
+        return if (isVertical) {
+            resolveMargin(anchor.top, contentArea.height) to resolveMargin(anchor.bottom, contentArea.height)
+        } else {
+            resolveMargin(anchor.left, contentArea.width) to resolveMargin(anchor.right, contentArea.width)
+        }
+    }
+
+    private fun crossAxisOnlyAnchor(anchor: AnchorValue?, isVertical: Boolean): AnchorValue {
+        if (anchor == null) return AnchorValue()
+        return if (isVertical) {
+            anchor.copy(top = null, bottom = null, height = null)
+        } else {
+            anchor.copy(left = null, right = null, width = null)
         }
     }
 
