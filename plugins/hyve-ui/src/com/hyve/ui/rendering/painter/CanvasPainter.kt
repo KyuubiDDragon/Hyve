@@ -34,6 +34,7 @@ import com.hyve.ui.registry.ElementCapability
 import com.hyve.ui.registry.ElementTypeRegistry
 import com.hyve.ui.registry.RenderStrategy
 import com.hyve.ui.services.assets.AssetLoader
+import com.hyve.ui.services.assets.GameFontLoader
 import com.hyve.ui.services.items.ItemDefinition
 import com.hyve.ui.services.items.ItemRegistry
 import kotlinx.coroutines.CoroutineScope
@@ -313,6 +314,7 @@ class CanvasPainter(
     private val validationState: ValidationPanelState? = null,
     private val assetLoader: AssetLoader? = null,
     private val itemRegistry: ItemRegistry? = null,
+    private val gameFontLoader: GameFontLoader? = null,
     private val onTextureLoaded: (() -> Unit)? = null
 ) {
     // Coroutine scope for async asset loading
@@ -323,6 +325,15 @@ class CanvasPainter(
 
     // Track paths currently being loaded to avoid duplicate requests
     private val loadingPaths = mutableSetOf<String>()
+
+    private fun resolveFontFamily(fontName: String, bold: Boolean = false): FontFamily {
+        gameFontLoader?.getCachedFontFamily(fontName, bold)?.let { return it }
+        return when (fontName.lowercase()) {
+            "secondary" -> FontFamily.Serif
+            "monospace" -> FontFamily.Monospace
+            else -> FontFamily.SansSerif
+        }
+    }
 
     // Cache for loaded item definitions (itemId -> ItemDefinition?)
     private val itemCache = mutableMapOf<String, ItemDefinition?>()
@@ -1234,11 +1245,7 @@ class CanvasPainter(
         // FontName — "Default" = Nunito Sans (SansSerif), "Secondary" = Lexend (Serif as proxy)
         val fontName = (style?.get("FontName") as? PropertyValue.Text)?.value
             ?: element.textProperty("FontName", "")
-        val fontFamily = when (fontName.lowercase()) {
-            "secondary" -> FontFamily.Serif
-            "monospace" -> FontFamily.Monospace
-            else -> FontFamily.SansSerif
-        }
+        val fontFamily = resolveFontFamily(fontName, renderBold)
 
         // LetterSpacing
         val letterSpacing = (style?.get("LetterSpacing") as? PropertyValue.Number)?.value?.toFloat()
@@ -1520,11 +1527,7 @@ class CanvasPainter(
 
         // FontName from label style
         val fontName = (labelStyle?.get("FontName") as? PropertyValue.Text)?.value ?: ""
-        val fontFamily = when (fontName.lowercase()) {
-            "secondary" -> FontFamily.Serif
-            "monospace" -> FontFamily.Monospace
-            else -> FontFamily.SansSerif
-        }
+        val fontFamily = resolveFontFamily(fontName, renderBold)
 
         // LetterSpacing from label style
         val letterSpacing = (labelStyle?.get("LetterSpacing") as? PropertyValue.Number)?.value?.toFloat()
@@ -1787,11 +1790,7 @@ class CanvasPainter(
             ?: element.booleanProperty("RenderUppercase", false)
         val fontName = (activeStyle?.get("FontName") as? PropertyValue.Text)?.value
             ?: element.textProperty("FontName", "")
-        val fontFamily = when (fontName.lowercase()) {
-            "secondary" -> FontFamily.Serif
-            "monospace" -> FontFamily.Monospace
-            else -> FontFamily.SansSerif
-        }
+        val fontFamily = resolveFontFamily(fontName, renderBold)
 
         val textStyle = TextStyle(
             color = textColor,

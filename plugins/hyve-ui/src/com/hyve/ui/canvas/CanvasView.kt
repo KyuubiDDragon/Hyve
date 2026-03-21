@@ -99,6 +99,7 @@ fun CanvasView(
             validationState = validationState,
             assetLoader = assetLoader,
             itemRegistry = itemRegistry,
+            gameFontLoader = null,
             onTextureLoaded = { textureLoadCounter++ }
         )
     }
