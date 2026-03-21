@@ -65,6 +65,7 @@ import com.hyve.ui.state.EditDeltaTracker
 import com.hyve.ui.schema.ElementSchema
 import com.hyve.ui.schema.RuntimeSchemaRegistry
 import com.hyve.ui.services.assets.AssetLoader
+import com.hyve.ui.services.assets.GameFontLoader
 import com.hyve.ui.services.items.ItemRegistry
 import com.hyve.common.compose.HyveSpacing
 import com.intellij.openapi.application.ApplicationManager
@@ -285,6 +286,8 @@ private fun EditorMainContent(
     val itemRegistry = remember(assetLoader) {
         ItemRegistry(assetLoader)
     }
+
+    val gameFontLoader = remember(assetLoader) { GameFontLoader(assetLoader) }
 
     // Initialize RuntimeSchemaRegistry - auto-discovers from Client folder if configured
     // Uses cached schema if available, otherwise discovers in background
@@ -679,6 +682,7 @@ private fun EditorMainContent(
                         validationState = validationState,
                         assetLoader = assetLoader,
                         itemRegistry = itemRegistry,
+                        gameFontLoader = gameFontLoader,
                         onOpenComposer = openComposerForElement,
                         composerOpen = composerElement != null,
                         onToggleHotkeyReference = { showHotkeyReference = !showHotkeyReference },

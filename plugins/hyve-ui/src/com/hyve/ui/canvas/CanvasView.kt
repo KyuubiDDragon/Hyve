@@ -51,6 +51,7 @@ import com.hyve.ui.core.id.ElementId
 import com.hyve.ui.rendering.layout.ElementBounds
 import com.hyve.ui.rendering.painter.CanvasPainter
 import com.hyve.ui.services.assets.AssetLoader
+import com.hyve.ui.services.assets.GameFontLoader
 import com.hyve.ui.services.items.ItemRegistry
 import com.hyve.ui.settings.TextInputFocusState
 import com.hyve.ui.components.validation.ValidationPanelState
@@ -83,6 +84,7 @@ fun CanvasView(
     validationState: ValidationPanelState? = null,
     assetLoader: AssetLoader? = null,
     itemRegistry: ItemRegistry? = null,
+    gameFontLoader: GameFontLoader? = null,
     onOpenComposer: ((UIElement) -> Unit)? = null,
     composerOpen: Boolean = false,
     onToggleHotkeyReference: (() -> Unit)? = null,
@@ -93,15 +95,25 @@ fun CanvasView(
     // Track texture loading to trigger recomposition
     var textureLoadCounter by remember { mutableStateOf(0) }
 
-    val painter = remember(textMeasurer, validationState, assetLoader, itemRegistry) {
+    val painter = remember(textMeasurer, validationState, assetLoader, itemRegistry, gameFontLoader) {
         CanvasPainter(
             textMeasurer = textMeasurer,
             validationState = validationState,
             assetLoader = assetLoader,
             itemRegistry = itemRegistry,
-            gameFontLoader = null,
+            gameFontLoader = gameFontLoader,
             onTextureLoaded = { textureLoadCounter++ }
         )
+    }
+
+    if (gameFontLoader != null) {
+        LaunchedEffect(gameFontLoader) {
+            for (name in listOf("", "Secondary", "Monospace")) {
+                for (bold in listOf(false, true)) {
+                    gameFontLoader.getFontFamily(name, bold)
+                }
+            }
+        }
     }
 
     // Read the counter to establish dependency (triggers recomposition when textures load)
