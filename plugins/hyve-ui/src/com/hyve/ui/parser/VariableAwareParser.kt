@@ -388,15 +388,22 @@ class VariableAwareParser private constructor(
         template: StyleDefinition,
         scope: VariableScope
     ): UIElement {
+        // Pre-evaluate template properties and children using the template's scope.
+        // Imported templates are parsed with UIParser (no variable evaluation), so
+        // references like @TitleHeight inside Anchor tuples stay as Style references.
+        // Evaluate them now using the scope (which includes the template source file's
+        // variables via the merged scope created in expandVariableRefElement).
+        val templateEvaluator = ExpressionEvaluator(scope) { /* suppress warnings during template eval */ }
+
         // 1. Determine the concrete element type with abstraction mapping
         val concreteType = mapAbstractType(template.elementType ?: "Group", template.properties)
 
-        // 2. Merge properties: template baseline + instance overlay
+        // 2. Merge properties: template baseline (evaluated) + instance overlay
         val mergedProps = mutableMapOf<PropertyName, PropertyValue>()
 
-        // Add template properties
+        // Add template properties, evaluating variable references
         for ((key, value) in template.properties) {
-            mergedProps[key] = value
+            mergedProps[key] = templateEvaluator.evaluate(value)
         }
 
         // Overlay instance properties (instance wins, skip internal markers)
@@ -405,8 +412,9 @@ class VariableAwareParser private constructor(
         }
 
         // 3. Build children by merging template children with instance overrides
+        // Pre-evaluate template children to resolve file-scope variables
         val instanceChildren = instance.children
-        val templateChildren = template.children
+        val templateChildren = template.children.map { evaluateElement(it, templateEvaluator) }
 
         // Separate instance children into _IdOnlyBlock overrides and regular children
         val idOverrides = mutableMapOf<String, UIElement>()
