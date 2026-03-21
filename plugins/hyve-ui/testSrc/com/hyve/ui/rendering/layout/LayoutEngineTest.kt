@@ -959,19 +959,31 @@ class LayoutEngineTest {
     }
 
     @Test
-    fun `content measurer returning 0 falls back to implicit flex`() {
-        val emptyLabel = UIElement(
-            type = ElementType("Label"),
+    fun `content measurer returning 0 falls back to implicit flex for containers with content`() {
+        val emptyContainer = group(layoutMode = "Top")
+        val parent = group(
+            layoutMode = "Center",
+            children = listOf(emptyContainer, child(width = 100f))
+        )
+        val layout = engineWithMeasurer.calculateLayout(parent, parentBounds)
+        val containerBounds = layout[emptyContainer]!!
+        assertThat(containerBounds.width).isCloseTo(300f, delta)
+    }
+
+    @Test
+    fun `empty element with no content collapses to zero in flow`() {
+        val emptyElement = UIElement(
+            type = ElementType("Group"),
             id = null,
             properties = PropertyMap.of(*emptyArray<Pair<String, PropertyValue>>())
         )
         val parent = group(
             layoutMode = "Center",
-            children = listOf(emptyLabel, child(width = 100f))
+            children = listOf(emptyElement, child(width = 100f))
         )
         val layout = engineWithMeasurer.calculateLayout(parent, parentBounds)
-        val labelBounds = layout[emptyLabel]!!
-        assertThat(labelBounds.width).isCloseTo(300f, delta)
+        val emptyBounds = layout[emptyElement]!!
+        assertThat(emptyBounds.width).isCloseTo(0f, delta)
     }
 
     // --- Container intrinsic measurement (GAP-L15) ---

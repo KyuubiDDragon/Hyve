@@ -166,21 +166,21 @@ class LayoutEngine(
         // Check if element has LayoutMode property (direct or via Style tuple)
         val layoutMode = resolveProperty(element, "LayoutMode") as? PropertyValue.Text
 
+        val anchorProp = element.getProperty("Anchor") as? PropertyValue.Anchor
+            ?: tryConvertTupleToAnchor(element.getProperty("Anchor"))
+
         val bounds = when {
             layoutMode?.value in FLOW_LAYOUT_MODES -> {
-                val anchor = element.getProperty("Anchor") as? PropertyValue.Anchor
-                if (anchor != null) AnchorCalculator.calculateBounds(anchor.anchor, parentBounds)
+                if (anchorProp != null) AnchorCalculator.calculateBounds(anchorProp.anchor, parentBounds)
                 else parentBounds
             }
             layoutMode?.value == "Full" || layoutMode?.value == "LeftCenterWrap" -> {
-                val anchor = element.getProperty("Anchor") as? PropertyValue.Anchor
-                if (anchor != null) AnchorCalculator.calculateBounds(anchor.anchor, parentBounds)
+                if (anchorProp != null) AnchorCalculator.calculateBounds(anchorProp.anchor, parentBounds)
                 else parentBounds
             }
             else -> {
-                val anchor = element.getProperty("Anchor") as? PropertyValue.Anchor
-                if (anchor != null) {
-                    AnchorCalculator.calculateBounds(anchor.anchor, parentBounds)
+                if (anchorProp != null) {
+                    AnchorCalculator.calculateBounds(anchorProp.anchor, parentBounds)
                 } else {
                     parentBounds
                 }
@@ -271,6 +271,7 @@ class LayoutEngine(
         val childInfos = element.children.map { child ->
             var flexWeight = (child.getProperty("FlexWeight") as? PropertyValue.Number)?.value?.toFloat() ?: 0f
             val childAnchor = child.getProperty("Anchor") as? PropertyValue.Anchor
+                ?: tryConvertTupleToAnchor(child.getProperty("Anchor"))
 
             var fixedSize = if (flexWeight > 0f) {
                 0f
@@ -290,9 +291,9 @@ class LayoutEngine(
                 } ?: 0f
             }
 
-            // Children without explicit size in the flow direction and without FlexWeight
-            // get implicit flex so they fill remaining space. Without content-based sizing,
-            // this prevents unsized children (labels, grids) from collapsing to 0.
+            // Children without explicit size: try content measurement, then flex fill.
+            // Empty elements (no children, no layout mode, no text) collapse to 0 —
+            // they contribute nothing to the flow, matching Hytale's behavior.
             if (fixedSize == 0f && flexWeight == 0f) {
                 val axis = if (isVertical) Axis.VERTICAL else Axis.HORIZONTAL
                 val crossAxisSpace = if (isVertical) contentArea.width else contentArea.height
@@ -300,7 +301,12 @@ class LayoutEngine(
                 if (measured > 0f) {
                     fixedSize = measured
                 } else {
-                    flexWeight = 1f
+                    val childLayoutMode = (resolveProperty(child, "LayoutMode") as? PropertyValue.Text)?.value
+                    val hasContent = child.children.isNotEmpty() || childLayoutMode != null
+                    if (hasContent) {
+                        flexWeight = 1f
+                    }
+                    // else: no size, no content → collapse to 0
                 }
             }
 
@@ -322,7 +328,9 @@ class LayoutEngine(
         var currentOffset = 0f
 
         childInfos.forEach { (child, fixedSize, flexWeight) ->
-            val childAnchor = (child.getProperty("Anchor") as? PropertyValue.Anchor)?.anchor
+            val childAnchorProp = child.getProperty("Anchor") as? PropertyValue.Anchor
+                ?: tryConvertTupleToAnchor(child.getProperty("Anchor"))
+            val childAnchor = childAnchorProp?.anchor
             val (beforeMargin, afterMargin) = extractFlowMargins(childAnchor, isVertical, contentArea)
 
             currentOffset += beforeMargin
@@ -509,6 +517,35 @@ class LayoutEngine(
         element.children.forEach { child ->
             shiftBoundsRecursive(child, dx, dy, results)
         }
+    }
+
+    /**
+     * Fallback: try converting a Tuple property to a PropertyValue.Anchor.
+     * Handles cases where spread syntax (e.g., ...@Anchor) prevented the parser
+     * from creating a proper Anchor during initial parse.
+     */
+    private fun tryConvertTupleToAnchor(prop: PropertyValue?): PropertyValue.Anchor? {
+        val tuple = prop as? PropertyValue.Tuple ?: return null
+        val anchorKeys = setOf("Left", "Top", "Right", "Bottom", "Width", "Height", "Horizontal", "Vertical")
+        if (!tuple.values.keys.any { it in anchorKeys }) return null
+
+        fun getDim(key: String): AnchorDimension? = when (val v = tuple.values[key]) {
+            is PropertyValue.Number -> AnchorDimension.Absolute(v.value.toFloat())
+            is PropertyValue.Percent -> AnchorDimension.Relative(v.ratio.toFloat())
+            else -> null
+        }
+        fun getFill(key: String): AnchorDimension? = when (val v = tuple.values[key]) {
+            is PropertyValue.Number -> AnchorDimension.Relative(v.value.toFloat().coerceIn(0f, 1f))
+            is PropertyValue.Percent -> AnchorDimension.Relative(v.ratio.toFloat().coerceIn(0f, 1f))
+            else -> null
+        }
+
+        return PropertyValue.Anchor(AnchorValue(
+            left = getDim("Left"), top = getDim("Top"),
+            right = getDim("Right"), bottom = getDim("Bottom"),
+            width = getDim("Width") ?: getFill("Horizontal"),
+            height = getDim("Height") ?: getFill("Vertical")
+        ))
     }
 
     private fun resolveMargin(dimension: AnchorDimension?, totalSize: Float): Float {
