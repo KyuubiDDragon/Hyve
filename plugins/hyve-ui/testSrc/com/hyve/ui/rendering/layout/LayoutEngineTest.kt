@@ -973,4 +973,60 @@ class LayoutEngineTest {
         val labelBounds = layout[emptyLabel]!!
         assertThat(labelBounds.width).isCloseTo(300f, delta)
     }
+
+    // --- Container intrinsic measurement (GAP-L15) ---
+
+    private val containerAwareMeasurer = object : ContentMeasurer {
+        override fun measureIntrinsicSize(element: UIElement, axis: Axis, crossAxisSize: Float): Float {
+            val text = (element.getProperty("Text") as? PropertyValue.Text)?.value
+            if (text != null) {
+                return when (axis) {
+                    Axis.HORIZONTAL -> text.length * 10f
+                    Axis.VERTICAL -> 20f
+                }
+            }
+            val layoutMode = (element.getProperty("LayoutMode") as? PropertyValue.Text)?.value
+            if (layoutMode != null && element.children.isNotEmpty()) {
+                val unconstrainedSize = 100000f
+                val measureBounds = when (axis) {
+                    Axis.HORIZONTAL -> Rect(0f, 0f, unconstrainedSize, crossAxisSize)
+                    Axis.VERTICAL -> Rect(0f, 0f, crossAxisSize, unconstrainedSize)
+                }
+                val tempEngine = LayoutEngine(SchemaRegistry.default(), this)
+                val tempResults = tempEngine.calculateLayout(element, measureBounds)
+                val childBounds = element.children.mapNotNull { tempResults[it]?.bounds }
+                if (childBounds.isEmpty()) return 0f
+                return when (axis) {
+                    Axis.HORIZONTAL -> {
+                        val minX = childBounds.minOf { it.x }
+                        val maxX = childBounds.maxOf { it.x + it.width }
+                        maxX - minX
+                    }
+                    Axis.VERTICAL -> {
+                        val minY = childBounds.minOf { it.y }
+                        val maxY = childBounds.maxOf { it.y + it.height }
+                        maxY - minY
+                    }
+                }
+            }
+            return 0f
+        }
+    }
+
+    private val engineWithContainerMeasurer = LayoutEngine(SchemaRegistry.default(), containerAwareMeasurer)
+
+    @Test
+    fun `unsized group with LayoutMode in flow uses children bounding box as intrinsic size`() {
+        val innerGroup = group(
+            layoutMode = "Center",
+            children = listOf(child(width = 50f), child(width = 50f))
+        )
+        val parent = group(
+            layoutMode = "Center",
+            children = listOf(innerGroup, child(width = 80f))
+        )
+        val layout = engineWithContainerMeasurer.calculateLayout(parent, parentBounds)
+        val innerBounds = layout[innerGroup]!!
+        assertThat(innerBounds.width).isCloseTo(100f, delta)
+    }
 }

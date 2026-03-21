@@ -10,6 +10,7 @@ import androidx.compose.ui.unit.sp
 import com.hyve.ui.core.domain.elements.UIElement
 import com.hyve.ui.core.domain.properties.PropertyValue
 import com.hyve.ui.rendering.painter.resolveStyleToTuple
+import com.hyve.ui.schema.SchemaRegistry
 
 /**
  * Measures intrinsic content size for UI elements using Compose TextMeasurer
@@ -27,7 +28,42 @@ class ContentMeasurerImpl(
         val typeName = element.type.value.lowercase()
         return when {
             typeName == "label" || typeName == "hotkeylabel" -> measureLabel(element, axis, crossAxisSize)
+            element.children.isNotEmpty() -> measureContainer(element, axis, crossAxisSize)
             else -> 0f
+        }
+    }
+
+    private fun measureContainer(element: UIElement, axis: Axis, crossAxisSize: Float): Float {
+        val layoutMode = (element.getProperty("LayoutMode") as? PropertyValue.Text)?.value
+            ?: run {
+                val styleTuple = resolveStyleToTuple(element.getProperty("Style"))
+                (styleTuple?.values?.get("LayoutMode") as? PropertyValue.Text)?.value
+            }
+        if (layoutMode == null) return 0f
+
+        val unconstrainedSize = 100000f
+        val measureBounds = when (axis) {
+            Axis.HORIZONTAL -> Rect(0f, 0f, unconstrainedSize, crossAxisSize)
+            Axis.VERTICAL -> Rect(0f, 0f, crossAxisSize, unconstrainedSize)
+        }
+
+        val tempEngine = LayoutEngine(SchemaRegistry.default(), this)
+        val tempResults = tempEngine.calculateLayout(element, measureBounds)
+
+        val childBounds = element.children.mapNotNull { tempResults[it]?.bounds }
+        if (childBounds.isEmpty()) return 0f
+
+        return when (axis) {
+            Axis.HORIZONTAL -> {
+                val minX = childBounds.minOf { it.x }
+                val maxX = childBounds.maxOf { it.x + it.width }
+                maxX - minX
+            }
+            Axis.VERTICAL -> {
+                val minY = childBounds.minOf { it.y }
+                val maxY = childBounds.maxOf { it.y + it.height }
+                maxY - minY
+            }
         }
     }
 
