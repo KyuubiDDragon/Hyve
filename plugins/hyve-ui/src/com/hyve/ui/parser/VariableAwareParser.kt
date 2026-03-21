@@ -354,11 +354,20 @@ class VariableAwareParser private constructor(
             }
             // Preserve the variable ref for export round-trip
             props[PropertyName("_variableRef")] = PropertyValue.Text(refText, quoted = false)
+
+            // Process anchor properties — convert Anchor tuples to proper PropertyValue.Anchor
+            val importedScope = scope.getResolvedImport(alias)
+            val evalScope = importedScope?.createChildScope("typeref:$templateName") ?: scope
+            val evaluator = ExpressionEvaluator(evalScope) { /* suppress */ }
+            val processedProps = processAnchorProperties(
+                props.mapValues { (_, v) -> evaluator.evaluate(v) }, evaluator
+            )
+
             val expandedChildren = element.children.map { expandElement(it, scope) }
             return UIElement(
                 type = ElementType(concreteType),
                 id = element.id,
-                properties = PropertyMap.of(*props.map { it.key to it.value }.toTypedArray()),
+                properties = PropertyMap.of(*processedProps.map { it.key to it.value }.toTypedArray()),
                 children = expandedChildren,
                 metadata = element.metadata
             )
