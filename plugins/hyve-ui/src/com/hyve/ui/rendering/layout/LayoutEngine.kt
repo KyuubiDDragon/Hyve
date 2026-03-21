@@ -301,12 +301,16 @@ class LayoutEngine(
                 if (measured > 0f) {
                     fixedSize = measured
                 } else {
-                    val childLayoutMode = (resolveProperty(child, "LayoutMode") as? PropertyValue.Text)?.value
-                    val hasContent = child.children.isNotEmpty() || childLayoutMode != null
-                    if (hasContent) {
+                    // Only collapse empty Groups with no children and no LayoutMode.
+                    // Other element types (ItemGrid, Button, ProgressBar, etc.) have
+                    // intrinsic content even without parsed children — they flex-fill.
+                    val isEmptyGroup = child.type.value.equals("Group", ignoreCase = true)
+                        && child.children.isEmpty()
+                        && (resolveProperty(child, "LayoutMode") as? PropertyValue.Text)?.value == null
+                    if (!isEmptyGroup) {
                         flexWeight = 1f
                     }
-                    // else: no size, no content → collapse to 0
+                    // else: empty group with no content → collapse to 0
                 }
             }
 
