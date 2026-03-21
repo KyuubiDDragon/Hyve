@@ -28,6 +28,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.hyve.common.compose.HyveThemeColors
+import com.hyve.ui.settings.AssetSettings
 import com.hyve.ui.editor.components.DraggableDivider
 import com.hyve.ui.editor.components.rememberDraggableDividerState
 import com.hyve.ui.editor.components.rememberSidebarState
@@ -98,6 +99,26 @@ fun HyveUIEditorContent(
     onSave: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
+    if (!AssetSettings.isAssetsZipValid()) {
+        Box(
+            modifier = Modifier.fillMaxSize(),
+            contentAlignment = Alignment.Center
+        ) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(
+                    "Configure your Hytale installation path to use the UI editor.",
+                    style = TextStyle(color = HyveThemeColors.colors.textPrimary, fontSize = 16.sp)
+                )
+                Spacer(modifier = Modifier.height(16.dp))
+                Text(
+                    "Settings > Tools > Hyve",
+                    style = TextStyle(color = HyveThemeColors.colors.textSecondary, fontSize = 14.sp)
+                )
+            }
+        }
+        return
+    }
+
     val isLoading by state.isLoading
     val error by state.error
     val content by state.content
