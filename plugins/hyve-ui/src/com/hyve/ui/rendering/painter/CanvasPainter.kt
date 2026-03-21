@@ -1028,6 +1028,7 @@ class CanvasPainter(
                 RenderStrategy.PLAYER_PREVIEW -> drawPlayerPreview(element, screenPos, screenWidth, screenHeight, state)
                 RenderStrategy.ITEM_GRID -> drawItemGrid(element, screenPos, screenWidth, screenHeight, state)
                 RenderStrategy.SCENE_BLUR -> drawSceneBlur(element, screenPos, screenWidth, screenHeight, state)
+                RenderStrategy.HOTKEY_BUTTON -> drawHotkeyButton(element, screenPos, screenWidth, screenHeight, state)
                 RenderStrategy.UNKNOWN -> drawUnknownElement(element, screenPos, screenWidth, screenHeight, state)
             }
 
@@ -1595,6 +1596,85 @@ class CanvasPainter(
                 canvas.restore()
             }
         }
+    }
+
+    /**
+     * Draw a hotkey button (e.g., BackButton) matching in-game appearance:
+     * [ESC] badge + "Back" text label
+     */
+    private fun DrawScope.drawHotkeyButton(
+        element: UIElement,
+        position: Offset,
+        width: Float,
+        height: Float,
+        state: CanvasState
+    ) {
+        if (width <= 0f || height <= 0f) return
+        val zoom = state.zoom.value
+
+        // Determine hotkey and label based on element type
+        val typeName = element.type.value
+        val (hotkeyText, labelText) = when (typeName) {
+            "BackButton" -> "ESC" to "Back"
+            else -> "KEY" to typeName
+        }
+
+        val badgePadH = 6f * zoom
+        val badgePadV = 3f * zoom
+        val gap = 6f * zoom
+        val fontSize = 13f * zoom
+        val fontFamily = resolveFontFamily("", bold = false)
+
+        // Measure hotkey badge text
+        val hotkeyStyle = TextStyle(
+            color = Color(0xFFD0D8E0.toInt()),
+            fontSize = fontSize.sp,
+            fontFamily = fontFamily,
+            fontWeight = FontWeight.Bold
+        )
+        val hotkeyResult = measureTextCached(hotkeyText, hotkeyStyle)
+        val badgeTextW = hotkeyResult.size.width.toFloat()
+        val badgeTextH = hotkeyResult.size.height.toFloat()
+        val badgeW = badgeTextW + badgePadH * 2
+        val badgeH = badgeTextH + badgePadV * 2
+
+        // Measure label text
+        val labelStyle = TextStyle(
+            color = Color(0xFFD0D8E0.toInt()),
+            fontSize = fontSize.sp,
+            fontFamily = fontFamily,
+            fontWeight = FontWeight.Normal
+        )
+        val labelResult = measureTextCached(labelText, labelStyle)
+        val labelW = labelResult.size.width.toFloat()
+
+        // Center vertically
+        val badgeY = position.y + (height - badgeH) / 2f
+        val badgeX = position.x
+
+        // Draw hotkey badge background
+        drawRoundRect(
+            color = Color(0xFF3A4A5C.toInt()),
+            topLeft = Offset(badgeX, badgeY),
+            size = Size(badgeW, badgeH),
+            cornerRadius = CornerRadius(4f * zoom)
+        )
+
+        // Draw hotkey text centered in badge
+        drawText(
+            hotkeyResult,
+            color = Color(0xFFD0D8E0.toInt()),
+            topLeft = Offset(badgeX + badgePadH, badgeY + badgePadV)
+        )
+
+        // Draw label text
+        val labelX = badgeX + badgeW + gap
+        val labelY = position.y + (height - labelResult.size.height.toFloat()) / 2f
+        drawText(
+            labelResult,
+            color = Color(0xFFD0D8E0.toInt()),
+            topLeft = Offset(labelX, labelY)
+        )
     }
 
     /**

@@ -29,6 +29,7 @@ enum class RenderStrategy {
     PLAYER_PREVIEW,
     ITEM_GRID,
     SCENE_BLUR,
+    HOTKEY_BUTTON,
     UNKNOWN
 }
 
@@ -241,7 +242,7 @@ object ElementTypeRegistry {
                 hierarchyIcon = AllIconsKeys.Actions.Execute,
                 toolboxIcon = AllIconsKeys.Actions.Back,
                 defaultSize = 120f to 40f,
-                renderStrategy = RenderStrategy.BUTTON,
+                renderStrategy = RenderStrategy.HOTKEY_BUTTON,
                 capabilities = setOf(ElementCapability.TEXT_EDITABLE, ElementCapability.INTERACTIVE),
                 isToolboxVisible = true,
                 defaultFallbackProperties = mapOf(
