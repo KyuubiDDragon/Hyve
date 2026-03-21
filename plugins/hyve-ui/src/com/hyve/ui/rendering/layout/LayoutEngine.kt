@@ -75,11 +75,6 @@ private val MANAGED_LAYOUT_MODES = setOf(
     "Full", "CenterMiddle", "MiddleCenter", "LeftCenterWrap"
 )
 
-/** Stack-based layout modes (children flow in a direction) */
-private val STACK_LAYOUT_MODES = setOf(
-    "Top", "Left", "Right", "Bottom",
-    "TopScrolling", "BottomScrolling", "LeftScrolling"
-)
 
 /** Alignment for flow layout modes */
 private enum class Alignment { START, CENTER, END }
@@ -167,32 +162,22 @@ class LayoutEngine(private val schema: SchemaRegistry) {
         // Check if element has LayoutMode property (direct or via Style tuple)
         val layoutMode = resolveProperty(element, "LayoutMode") as? PropertyValue.Text
 
-        val bounds = when (layoutMode?.value) {
-            "Top", "Left", "Right", "Bottom",
-            "TopScrolling", "BottomScrolling", "LeftScrolling" ->
-                calculateStackLayout(element, parentBounds, Direction.VERTICAL, siblings)
-            "Middle", "Center", "CenterMiddle" -> {
-                // LayoutMode affects how CHILDREN are positioned, not the element itself.
-                // The element's own position always comes from its anchor.
-                // AnchorCalculator Case 4 (Width/Height only) centers automatically,
-                // while also respecting Left/Top/Right/Bottom when present.
+        val bounds = when {
+            layoutMode?.value in FLOW_LAYOUT_MODES -> {
                 val anchor = element.getProperty("Anchor") as? PropertyValue.Anchor
                 if (anchor != null) AnchorCalculator.calculateBounds(anchor.anchor, parentBounds)
                 else parentBounds
             }
-            "Full", "LeftCenterWrap" -> {
-                // These modes position children but element itself uses anchor
+            layoutMode?.value == "Full" || layoutMode?.value == "LeftCenterWrap" -> {
                 val anchor = element.getProperty("Anchor") as? PropertyValue.Anchor
                 if (anchor != null) AnchorCalculator.calculateBounds(anchor.anchor, parentBounds)
                 else parentBounds
             }
             else -> {
-                // Default: anchor-based layout
                 val anchor = element.getProperty("Anchor") as? PropertyValue.Anchor
                 if (anchor != null) {
                     AnchorCalculator.calculateBounds(anchor.anchor, parentBounds)
                 } else {
-                    // No anchor and no layout mode - default to fill parent
                     parentBounds
                 }
             }
@@ -237,25 +222,13 @@ class LayoutEngine(private val schema: SchemaRegistry) {
             val padding = readPadding(element)
             val contentArea = bounds.bounds.inset(padding)
 
-            if (layoutMode in STACK_LAYOUT_MODES) {
-                layoutStackChildren(element, layoutMode, contentArea, results)
+            if (layoutMode in FLOW_LAYOUT_MODES) {
+                layoutFlowChildren(element, layoutMode, contentArea, results)
             } else if (layoutMode == "LeftCenterWrap") {
                 layoutWrapChildren(element, contentArea, results)
             } else if (layoutMode == "Full") {
-                // Full: children use anchor-based positioning (identical to no layout mode)
                 element.children.forEach { child ->
                     calculateElementBounds(child, contentArea, results)
-                }
-            } else {
-                // Middle / Center / CenterMiddle: each child is centered within content area
-                element.children.forEach { child ->
-                    val childAnchor = child.getProperty("Anchor") as? PropertyValue.Anchor
-                    val childBounds = if (childAnchor != null) {
-                        AnchorCalculator.calculateBounds(childAnchor.anchor, contentArea)
-                    } else {
-                        contentArea
-                    }
-                    calculateElementBounds(child, childBounds, results)
                 }
             }
         } else {
@@ -270,20 +243,21 @@ class LayoutEngine(private val schema: SchemaRegistry) {
     }
 
     /**
-     * Layout children in a stack direction (Top/Bottom/Left/Right) with FlexWeight support.
+     * Layout children in a flow direction with alignment.
      *
-     * Two-pass algorithm:
-     * 1. Measure fixed-size children (those with explicit anchor dimensions)
-     * 2. Distribute remaining space among FlexWeight children proportionally
+     * Three-pass algorithm:
+     * 1. Measure fixed-size children and collect flex weights
+     * 2. Place children forward (always in document order)
+     * 3. Calculate alignment offset and shift all descendants
      */
-    private fun layoutStackChildren(
+    private fun layoutFlowChildren(
         element: UIElement,
         layoutMode: String,
         contentArea: Rect,
         results: MutableMap<UIElement, ElementBounds>
     ) {
-        val isVertical = layoutMode in setOf("Top", "Bottom", "TopScrolling", "BottomScrolling")
-        val isReversed = layoutMode in setOf("Bottom", "Right", "BottomScrolling")
+        val config = FLOW_CONFIGS[layoutMode] ?: return
+        val isVertical = config.isVertical
         val spacing = (resolveProperty(element, "Spacing") as? PropertyValue.Number)?.value?.toFloat() ?: 0f
         val totalSpace = if (isVertical) contentArea.height else contentArea.width
 
@@ -295,7 +269,7 @@ class LayoutEngine(private val schema: SchemaRegistry) {
             val childAnchor = child.getProperty("Anchor") as? PropertyValue.Anchor
 
             val fixedSize = if (flexWeight > 0f) {
-                0f // Flex children get their size from remaining space
+                0f
             } else if (isVertical) {
                 childAnchor?.anchor?.height?.let {
                     when (it) {
@@ -320,9 +294,8 @@ class LayoutEngine(private val schema: SchemaRegistry) {
         val totalSpacing = if (childInfos.size > 1) spacing * (childInfos.size - 1) else 0f
         val remainingSpace = (totalSpace - totalFixed - totalSpacing).coerceAtLeast(0f)
 
-        // Pass 2: position children
-        // For reversed modes, start from the end
-        var currentOffset = if (isReversed) totalSpace else 0f
+        // Pass 2: place children forward (always in document order)
+        var currentOffset = 0f
 
         childInfos.forEach { (child, fixedSize, flexWeight) ->
             val childSize = if (flexWeight > 0f && totalWeight > 0f) {
@@ -332,44 +305,66 @@ class LayoutEngine(private val schema: SchemaRegistry) {
             }
 
             val childRect = if (isVertical) {
-                val y = if (isReversed) {
-                    currentOffset -= childSize
-                    contentArea.y + currentOffset
-                } else {
-                    contentArea.y + currentOffset
-                }
-                Rect(contentArea.x, y, contentArea.width, childSize)
+                Rect(contentArea.x, contentArea.y + currentOffset, contentArea.width, childSize)
             } else {
-                val x = if (isReversed) {
-                    currentOffset -= childSize
-                    contentArea.x + currentOffset
-                } else {
-                    contentArea.x + currentOffset
-                }
-                Rect(x, contentArea.y, childSize, contentArea.height)
+                Rect(contentArea.x + currentOffset, contentArea.y, childSize, contentArea.height)
             }
 
             calculateElementBounds(child, childRect, results)
 
             // Advance offset to the child's actual visual end position.
-            // Each child's position is based on where the previous child visually ends,
-            // not a fixed sequential slot. This means negative offsets (e.g. Top: -60)
-            // pull the flow backward, so subsequent siblings start closer to the shifted
-            // element's visual end rather than being pushed down by the unshifted slot.
-            if (!isReversed) {
-                val actualBounds = results[child]?.bounds
-                currentOffset = if (isVertical) {
-                    actualBounds?.let { it.y + it.height - contentArea.y }
-                        ?: (currentOffset + childSize)
-                } else {
-                    actualBounds?.let { it.x + it.width - contentArea.x }
-                        ?: (currentOffset + childSize)
-                }
+            val actualBounds = results[child]?.bounds
+            currentOffset = if (isVertical) {
+                actualBounds?.let { it.y + it.height - contentArea.y }
+                    ?: (currentOffset + childSize)
+            } else {
+                actualBounds?.let { it.x + it.width - contentArea.x }
+                    ?: (currentOffset + childSize)
             }
 
-            // Add inter-child spacing
-            if (spacing > 0f) {
-                if (isReversed) currentOffset -= spacing else currentOffset += spacing
+            if (spacing > 0f) currentOffset += spacing
+        }
+
+        // Pass 3: calculate alignment offsets and shift descendants
+        val totalUsed = if (element.children.isNotEmpty() && spacing > 0f) {
+            currentOffset - spacing
+        } else {
+            currentOffset
+        }
+
+        val primaryOffset = when (config.primaryAlign) {
+            Alignment.START -> 0f
+            Alignment.CENTER -> ((totalSpace - totalUsed) / 2f).coerceAtLeast(0f)
+            Alignment.END -> (totalSpace - totalUsed).coerceAtLeast(0f)
+        }
+
+        val crossOffset = if (config.crossAlign == Alignment.CENTER && element.children.isNotEmpty()) {
+            val childBounds = element.children.mapNotNull { results[it]?.bounds }
+            if (childBounds.isEmpty()) {
+                0f
+            } else if (isVertical) {
+                val minX = childBounds.minOf { it.x }
+                val maxX = childBounds.maxOf { it.right }
+                val currentCenter = (minX + maxX) / 2f
+                val desiredCenter = contentArea.x + contentArea.width / 2f
+                desiredCenter - currentCenter
+            } else {
+                val minY = childBounds.minOf { it.y }
+                val maxY = childBounds.maxOf { it.bottom }
+                val currentCenter = (minY + maxY) / 2f
+                val desiredCenter = contentArea.y + contentArea.height / 2f
+                desiredCenter - currentCenter
+            }
+        } else {
+            0f
+        }
+
+        val dx = if (isVertical) crossOffset else primaryOffset
+        val dy = if (isVertical) primaryOffset else crossOffset
+
+        if (dx != 0f || dy != 0f) {
+            element.children.forEach { child ->
+                shiftBoundsRecursive(child, dx, dy, results)
             }
         }
     }
@@ -445,47 +440,11 @@ class LayoutEngine(private val schema: SchemaRegistry) {
         }
     }
 
-    /**
-     * Calculate bounds for stacking layout (Top, Left, Right, Bottom).
-     * Children are positioned sequentially in the specified direction.
-     *
-     * @param element The container element
-     * @param parentBounds The parent's bounds
-     * @param direction Stack direction
-     * @param siblings Sibling elements (for calculating this element's position in the stack)
-     * @return Calculated bounds
-     */
-    private fun calculateStackLayout(
-        element: UIElement,
-        parentBounds: Rect,
-        direction: Direction,
-        siblings: List<UIElement>
-    ): Rect {
-        // For stack layout, the element itself still uses anchor for positioning
-        // The LayoutMode affects how its CHILDREN are positioned
-        val anchor = element.getProperty("Anchor") as? PropertyValue.Anchor
-        return if (anchor != null) {
-            AnchorCalculator.calculateBounds(anchor.anchor, parentBounds)
-        } else {
-            // No anchor - default to fill parent
-            parentBounds
-        }
-    }
-
-
-    /**
-     * Layout direction for stack layouts
-     */
-    enum class Direction {
-        VERTICAL,   // Top-to-bottom (LayoutMode: Top) or bottom-to-top (Bottom)
-        HORIZONTAL  // Left-to-right (LayoutMode: Left) or right-to-left (Right)
-    }
-
     companion object {
         /** Set of layout mode values that manage child positioning */
         val MANAGED_MODES = MANAGED_LAYOUT_MODES
 
-        /** Set of stack layout modes where children flow in a direction */
-        val STACK_MODES = STACK_LAYOUT_MODES
+        /** Set of flow layout modes where children flow in a direction */
+        val FLOW_MODES = FLOW_LAYOUT_MODES
     }
 }

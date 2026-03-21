@@ -1723,28 +1723,27 @@ class CanvasState(
     /**
      * Check if an element's position is controlled by its parent's LayoutMode.
      *
-     * Returns true when the parent has a stack LayoutMode (Top, Left, Right, Bottom),
-     * meaning the layout engine overrides child positions. Middle/Center are NOT
-     * considered layout-managed because they respect child anchor positioning.
+     * Returns true when the parent has a flow LayoutMode (Top, Left, Center, etc.),
+     * meaning the layout engine overrides child positions in the flow direction.
      */
     fun isLayoutManaged(element: UIElement): Boolean {
         val parent = findParent(element) ?: return false
         val layoutMode = ((parent.getProperty("LayoutMode")
             ?: resolveStyleToTuple(parent.getProperty("Style"))?.get("LayoutMode"))
             as? PropertyValue.Text)?.value
-        return layoutMode in LayoutEngine.STACK_MODES
+        return layoutMode in LayoutEngine.FLOW_MODES
     }
 
     /**
      * Get the parent's LayoutMode for an element, if it is layout-managed.
-     * Returns "Top", "Left", "Right", "Bottom", or null.
+     * Returns the layout mode string, or null if not flow-managed.
      */
     fun getParentLayoutMode(element: UIElement): String? {
         val parent = findParent(element) ?: return null
         val layoutMode = ((parent.getProperty("LayoutMode")
             ?: resolveStyleToTuple(parent.getProperty("Style"))?.get("LayoutMode"))
             as? PropertyValue.Text)?.value
-        return if (layoutMode in LayoutEngine.STACK_MODES) layoutMode else null
+        return if (layoutMode in LayoutEngine.FLOW_MODES) layoutMode else null
     }
 
     /**
@@ -1785,12 +1784,11 @@ class CanvasState(
         val layoutMode = getParentLayoutMode(element)
         val anchor = (element.getProperty("Anchor") as? PropertyValue.Anchor)?.anchor
 
-        // Stack layouts: V position managed by stack, only cross-axis if element has positioning anchors
-        if (layoutMode in setOf("Top", "Bottom", "TopScrolling", "BottomScrolling")) {
+        if (layoutMode in setOf("Top", "Bottom", "Middle", "MiddleCenter", "TopScrolling", "BottomScrolling")) {
             val hasHPos = anchor?.left != null || anchor?.right != null
             return Pair(hasHPos, false)
         }
-        if (layoutMode in setOf("Left", "Right", "LeftScrolling")) {
+        if (layoutMode in setOf("Left", "Right", "Center", "CenterMiddle", "LeftScrolling", "RightScrolling")) {
             val hasVPos = anchor?.top != null || anchor?.bottom != null
             return Pair(false, hasVPos)
         }
@@ -1814,13 +1812,10 @@ class CanvasState(
     fun allowedResizeHandles(element: UIElement): Set<ResizeHandle> {
         val layoutMode = getParentLayoutMode(element)
         return when (layoutMode) {
-            // Vertical stack layouts: can change Height and Width
-            "Top", "Bottom", "TopScrolling", "BottomScrolling" ->
+            "Top", "Bottom", "Middle", "MiddleCenter", "TopScrolling", "BottomScrolling" ->
                 setOf(ResizeHandle.BOTTOM_CENTER, ResizeHandle.BOTTOM_RIGHT, ResizeHandle.RIGHT_CENTER)
-            // Horizontal stack layouts: can change Width and Height
-            "Left", "Right", "LeftScrolling" ->
+            "Left", "Right", "Center", "CenterMiddle", "LeftScrolling", "RightScrolling" ->
                 setOf(ResizeHandle.RIGHT_CENTER, ResizeHandle.BOTTOM_RIGHT, ResizeHandle.BOTTOM_CENTER)
-            // Free elements: all handles
             else -> ResizeHandle.entries.toSet()
         }
     }
