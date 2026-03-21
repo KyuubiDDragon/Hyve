@@ -265,7 +265,7 @@ class LayoutEngine(private val schema: SchemaRegistry) {
         data class ChildInfo(val child: UIElement, val fixedSize: Float, val flexWeight: Float)
 
         val childInfos = element.children.map { child ->
-            val flexWeight = (child.getProperty("FlexWeight") as? PropertyValue.Number)?.value?.toFloat() ?: 0f
+            var flexWeight = (child.getProperty("FlexWeight") as? PropertyValue.Number)?.value?.toFloat() ?: 0f
             val childAnchor = child.getProperty("Anchor") as? PropertyValue.Anchor
 
             val fixedSize = if (flexWeight > 0f) {
@@ -284,6 +284,13 @@ class LayoutEngine(private val schema: SchemaRegistry) {
                         is AnchorDimension.Relative -> it.ratio * contentArea.width
                     }
                 } ?: 0f
+            }
+
+            // Children without explicit size in the flow direction and without FlexWeight
+            // get implicit flex so they fill remaining space. Without content-based sizing,
+            // this prevents unsized children (labels, grids) from collapsing to 0.
+            if (fixedSize == 0f && flexWeight == 0f) {
+                flexWeight = 1f
             }
 
             ChildInfo(child, fixedSize, flexWeight)
