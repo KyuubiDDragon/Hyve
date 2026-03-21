@@ -50,11 +50,8 @@ class ContentMeasurerImpl(
         val slotSpacing = (style?.get("SlotSpacing") as? PropertyValue.Number)?.value?.toFloat() ?: 4f
         val slotsPerRow = (element.getProperty("SlotsPerRow") as? PropertyValue.Number)?.value?.toInt() ?: 4
 
-        // The painter adds 2px padding on each side when rendering
-        val gridPadding = 2f * 2f
-
         return when (axis) {
-            Axis.HORIZONTAL -> slotsPerRow * slotSize + (slotsPerRow - 1).coerceAtLeast(0) * slotSpacing + gridPadding
+            Axis.HORIZONTAL -> slotsPerRow * slotSize + (slotsPerRow - 1).coerceAtLeast(0) * slotSpacing
             Axis.VERTICAL -> 0f // Row count depends on runtime slot data — can't measure
         }
     }

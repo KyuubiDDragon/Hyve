@@ -3471,7 +3471,7 @@ class CanvasPainter(
         val slotBgTexture = if (slotBgTexturePath != null) getOrLoadTexture(slotBgTexturePath) else null
         val slotIconSizeCanvas = (element.getProperty("SlotIconSize") as? PropertyValue.Number)?.value?.toFloat()
             ?: (gridStyle?.get("SlotIconSize") as? PropertyValue.Number)?.value?.toFloat() ?: 0f
-        val paddingCanvas = 2f
+        val paddingCanvas = 0f
 
         // Convert to screen coordinates
         val slotSize = slotSizeCanvas * zoom
@@ -3552,7 +3552,6 @@ class CanvasPainter(
         }
 
         if (!drewBackground) {
-            drawRect(color = DEFAULT_BORDER, topLeft = position, size = Size(width, height), style = Stroke(width = 1f))
         }
     }
 
