@@ -16,6 +16,7 @@
 
 **Files:**
 - Modify: `plugins/hyve-ui/src/com/hyve/ui/parser/imports/ImportResolver.kt`
+- Modify: `plugins/hyve-ui/src/com/hyve/ui/parser/variables/VariableScope.kt`
 - Modify: `plugins/hyve-ui/testSrc/com/hyve/ui/parser/imports/ImportResolverSearchPathTest.kt`
 
 - [ ] **Step 1: Write failing test for sibling template availability**
@@ -137,33 +138,30 @@ fun `primary file definitions take priority over sibling definitions`() {
 Run: `cd hyve-plugin && ./gradlew test --tests "com.hyve.ui.parser.imports.ImportResolverSearchPathTest" --rerun`
 Expected: 3 new tests FAIL
 
-- [ ] **Step 5: Implement sibling scanning in ImportResolver**
+- [ ] **Step 5: Add `getLocalTemplates()` to VariableScope**
 
-In `ImportResolver.resolveImports()`, after a successful search-path resolution (after `break@outer` at line 92), add sibling scanning. The key change is in the `is ImportResult.Success` branch at line 99. Replace lines 98-101 with:
+In `plugins/hyve-ui/src/com/hyve/ui/parser/variables/VariableScope.kt`, add a method parallel to `getLocalVariables()` (after line ~123):
 
 ```kotlin
-is ImportResult.Success -> {
-    // If this import was resolved via search path, scan sibling .ui files
-    // in the same directory and merge their templates into the scope.
-    // This matches the game's behavior where importing Common.ui makes
-    // all templates from sibling files (Container.ui, etc.) available.
-    if (resolvedViaSearchPath) {
-        mergeSiblingDefinitions(resolvedFilePath, result.scope)
-    }
-    scope.setResolvedImport(aliasName, result.scope)
-}
+/**
+ * Get all templates in this scope (not including parents)
+ */
+fun getLocalTemplates(): Map<String, StyleDefinition> = templateDefinitions.toMap()
 ```
 
-To track whether search path was used and which file was resolved, add variables before the resolution block:
+- [ ] **Step 6: Implement sibling scanning in ImportResolver**
+
+In `ImportResolver.resolveImports()`, add tracking variables before the resolution block (before line 66):
 
 ```kotlin
 var resolvedViaSearchPath = false
 var resolvedFilePath = resolvedPath
 ```
 
-Set them when search path succeeds (inside the `outer@` loop, before `break@outer`):
+Inside the `outer@` loop (line ~91-92), expand the success check to track search path resolution:
 
 ```kotlin
+result = resolveAndParse(candidate, aliasName)
 if (result is ImportResult.Success) {
     resolvedViaSearchPath = true
     resolvedFilePath = candidate
@@ -171,18 +169,28 @@ if (result is ImportResult.Success) {
 }
 ```
 
-Add the `mergeSiblingDefinitions` method:
+In the `is ImportResult.Success` branch (line ~99-101), add sibling scanning:
+
+```kotlin
+is ImportResult.Success -> {
+    if (resolvedViaSearchPath) {
+        mergeSiblingDefinitions(resolvedFilePath, result.scope)
+    }
+    scope.setResolvedImport(aliasName, result.scope)
+}
+```
+
+Add the `mergeSiblingDefinitions` method to `ImportResolver`:
 
 ```kotlin
 /**
  * Scan sibling .ui files in the same directory and merge their
- * templates/variables into the given scope. Matches the game's
- * behavior where importing a file makes all sibling definitions available.
+ * templates/variables into the given scope. Uses resolveAndParse for
+ * caching and transitive import resolution.
  *
  * - Only immediate siblings (not subdirectories)
  * - Primary file's definitions take priority (already in scope)
  * - Among siblings, first-encountered-wins (alphabetical order)
- * - Uses cache to avoid re-parsing files imported elsewhere
  */
 private fun mergeSiblingDefinitions(primaryFile: Path, primaryScope: VariableScope) {
     val parentDir = primaryFile.parent ?: return
@@ -196,38 +204,23 @@ private fun mergeSiblingDefinitions(primaryFile: Path, primaryScope: VariableSco
 
         for (siblingFile in siblings) {
             val siblingPath = siblingFile.toPath()
-            val normalizedSiblingPath = siblingPath.toAbsolutePath().normalize().toString()
 
-            // Skip files currently being resolved (circular prevention)
-            if (normalizedSiblingPath in resolvingFiles) continue
-
-            try {
-                val source = siblingPath.readText()
-                val parser = UIParser(source)
-                val parseResult = parser.parse()
-
-                if (parseResult is com.hyve.ui.core.result.Result.Success) {
-                    val siblingDoc = parseResult.value
-                    // Extract only definitions not already in the primary scope
-                    for ((styleName, styleDef) in siblingDoc.styles) {
-                        if (styleDef.elementType != null && primaryScope.getTemplate(styleName.value) == null) {
-                            primaryScope.defineTemplate(styleName.value, styleDef)
-                        }
-                        val value = styleDef.properties[com.hyve.ui.core.id.PropertyName("_value")]
-                            ?: styleDef.properties[com.hyve.ui.core.id.PropertyName("_styleAlias")]
-                        if (value != null && primaryScope.getVariable(styleName.value) == null) {
-                            primaryScope.defineVariable(styleName.value, value)
-                        } else if (styleDef.properties.isNotEmpty() && styleDef.elementType == null
-                            && primaryScope.getVariable(styleName.value) == null) {
-                            val tupleValue = PropertyValue.Tuple(
-                                styleDef.properties.map { (k, v) -> k.value to v }.toMap()
-                            )
-                            primaryScope.defineVariable(styleName.value, tupleValue)
-                        }
+            // Use resolveAndParse for caching and transitive import resolution
+            val siblingResult = resolveAndParse(siblingPath, siblingFile.nameWithoutExtension)
+            if (siblingResult is ImportResult.Success) {
+                val siblingScope = siblingResult.scope
+                // Merge templates not already defined in primary scope
+                for ((name, def) in siblingScope.getLocalTemplates()) {
+                    if (primaryScope.getTemplate(name) == null) {
+                        primaryScope.defineTemplate(name, def)
                     }
                 }
-            } catch (_: Exception) {
-                // Silently skip unparseable sibling files
+                // Merge variables not already defined in primary scope
+                for ((name, value) in siblingScope.getLocalVariables()) {
+                    if (primaryScope.getVariable(name) == null) {
+                        primaryScope.defineVariable(name, value)
+                    }
+                }
             }
         }
     } catch (_: Exception) {
@@ -236,15 +229,15 @@ private fun mergeSiblingDefinitions(primaryFile: Path, primaryScope: VariableSco
 }
 ```
 
-- [ ] **Step 6: Run tests to verify they pass**
+- [ ] **Step 7: Run tests to verify they pass**
 
 Run: `cd hyve-plugin && ./gradlew test --tests "com.hyve.ui.parser.imports.ImportResolverSearchPathTest" --rerun`
 Expected: ALL PASS
 
-- [ ] **Step 7: Commit**
+- [ ] **Step 8: Commit**
 
 ```bash
-git add plugins/hyve-ui/src/com/hyve/ui/parser/imports/ImportResolver.kt plugins/hyve-ui/testSrc/com/hyve/ui/parser/imports/ImportResolverSearchPathTest.kt
+git add plugins/hyve-ui/src/com/hyve/ui/parser/imports/ImportResolver.kt plugins/hyve-ui/src/com/hyve/ui/parser/variables/VariableScope.kt plugins/hyve-ui/testSrc/com/hyve/ui/parser/imports/ImportResolverSearchPathTest.kt
 git commit -m "feat: scan sibling .ui files for search-path-resolved imports
 
 When an import resolves via search path fallback, scan sibling .ui files
