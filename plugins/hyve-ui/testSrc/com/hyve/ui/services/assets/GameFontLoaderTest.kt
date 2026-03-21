@@ -13,9 +13,9 @@ class GameFontLoaderTest {
     }
 
     @Test
-    fun `default bold resolves to NunitoSans-Bold`() {
-        assertThat(GameFontLoader.resolveTtfFilename("", bold = true)).isEqualTo("NunitoSans-Bold.ttf")
-        assertThat(GameFontLoader.resolveTtfFilename("Default", bold = true)).isEqualTo("NunitoSans-Bold.ttf")
+    fun `default bold resolves to NunitoSans-SemiBold`() {
+        assertThat(GameFontLoader.resolveTtfFilename("", bold = true)).isEqualTo("NunitoSans-SemiBold.ttf")
+        assertThat(GameFontLoader.resolveTtfFilename("Default", bold = true)).isEqualTo("NunitoSans-SemiBold.ttf")
     }
 
     @Test

@@ -79,9 +79,9 @@ class GameFontLoader(private val assetLoader: AssetLoader) {
         )
 
         private val BOLD_MAP = mapOf(
-            "default" to "NunitoSans-Bold.ttf",
-            "primary" to "NunitoSans-Bold.ttf",
-            "" to "NunitoSans-Bold.ttf"
+            "default" to "NunitoSans-SemiBold.ttf",
+            "primary" to "NunitoSans-SemiBold.ttf",
+            "" to "NunitoSans-SemiBold.ttf"
         )
 
         /**
