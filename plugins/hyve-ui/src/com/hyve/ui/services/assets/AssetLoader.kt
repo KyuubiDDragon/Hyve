@@ -124,7 +124,11 @@ class AssetLoader(
                 "assets/Client/Data/Game/$normalizedPath",
                 // UI textures referenced in .ui files resolve relative to Interface/
                 "Client/Data/Game/Interface/$normalizedPath",
-                "assets/Client/Data/Game/Interface/$normalizedPath"
+                "assets/Client/Data/Game/Interface/$normalizedPath",
+                // Textures from imported templates (e.g., Common/Container.ui) are
+                // relative to the template's source directory
+                "Client/Data/Game/Interface/Common/$normalizedPath",
+                "assets/Client/Data/Game/Interface/Common/$normalizedPath"
             )
 
             var entry: java.util.zip.ZipEntry? = null
@@ -154,11 +158,14 @@ class AssetLoader(
                         clientDir.resolve("Data/$normalizedPath"),
                         // UI textures referenced in .ui files resolve relative to Interface/
                         clientDir.resolve("Data/Game/Interface/$normalizedPath"),
+                        // Textures from imported templates resolve relative to Common/
+                        clientDir.resolve("Data/Game/Interface/Common/$normalizedPath"),
                         // Try @2x variants (Hytale uses these for high-DPI textures)
                         clientDir.resolve(at2xPath),
                         clientDir.resolve("Data/Game/$at2xPath"),
                         clientDir.resolve("Data/$at2xPath"),
-                        clientDir.resolve("Data/Game/Interface/$at2xPath")
+                        clientDir.resolve("Data/Game/Interface/$at2xPath"),
+                        clientDir.resolve("Data/Game/Interface/Common/$at2xPath")
                     )
 
                     for (clientPath in possibleClientPaths) {
