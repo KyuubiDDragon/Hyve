@@ -28,45 +28,134 @@ class ContentMeasurerImpl(
         val typeName = element.type.value.lowercase()
         return when {
             typeName == "label" || typeName == "hotkeylabel" -> measureLabel(element, axis, crossAxisSize)
-            // Container measurement disabled: the "unconstrained space" approach fails
-            // when children fill parent on the measured axis (returns 100000px instead of
-            // intrinsic size). Unsized containers fall back to implicit flex for now.
+            element.children.isNotEmpty() -> measureContainer(element, axis, crossAxisSize)
             else -> 0f
         }
     }
 
+    /**
+     * Measure a container's intrinsic size using bottom-up aggregation.
+     *
+     * Instead of laying out in unconstrained space (which fails because children
+     * fill the unconstrained bound), compute sizes directly from children:
+     * - Flow direction: sum of children's sizes + margins + spacing
+     * - Cross direction: max of children's intrinsic sizes
+     */
     private fun measureContainer(element: UIElement, axis: Axis, crossAxisSize: Float): Float {
-        val layoutMode = (element.getProperty("LayoutMode") as? PropertyValue.Text)?.value
-            ?: run {
-                val styleTuple = resolveStyleToTuple(element.getProperty("Style"))
-                (styleTuple?.values?.get("LayoutMode") as? PropertyValue.Text)?.value
-            }
-        if (layoutMode == null) return 0f
+        val layoutMode = resolveLayoutMode(element) ?: return 0f
+        if (element.children.isEmpty()) return 0f
 
-        val unconstrainedSize = 100000f
-        val measureBounds = when (axis) {
-            Axis.HORIZONTAL -> Rect(0f, 0f, unconstrainedSize, crossAxisSize)
-            Axis.VERTICAL -> Rect(0f, 0f, crossAxisSize, unconstrainedSize)
+        val isFlowVertical = VERTICAL_FLOW_MODES.contains(layoutMode)
+        val isFlowHorizontal = HORIZONTAL_FLOW_MODES.contains(layoutMode)
+        if (!isFlowVertical && !isFlowHorizontal) return 0f
+
+        val padding = readPaddingValues(element)
+
+        val measuringFlowAxis = (axis == Axis.VERTICAL && isFlowVertical) ||
+                (axis == Axis.HORIZONTAL && isFlowHorizontal)
+
+        if (measuringFlowAxis) {
+            // Measuring along the flow direction: sum children's sizes + margins + spacing
+            val spacing = (resolveProperty(element, "Spacing") as? PropertyValue.Number)
+                ?.value?.toFloat() ?: 0f
+            var total = 0f
+            element.children.forEachIndexed { index, child ->
+                val childAnchor = (child.getProperty("Anchor") as? PropertyValue.Anchor)?.anchor
+                val childSize = childSizeOnAxis(child, childAnchor, axis, crossAxisSize)
+                val (before, after) = childFlowMargins(childAnchor, axis)
+                total += before + childSize + after
+                if (index < element.children.size - 1 && spacing > 0f) total += spacing
+            }
+            return total + paddingOnAxis(padding, axis)
+        } else {
+            // Measuring cross-axis: max of children's intrinsic sizes on this axis
+            var maxSize = 0f
+            for (child in element.children) {
+                val childAnchor = (child.getProperty("Anchor") as? PropertyValue.Anchor)?.anchor
+                val childSize = childSizeOnAxis(child, childAnchor, axis, crossAxisSize)
+                if (childSize > maxSize) maxSize = childSize
+            }
+            return maxSize + paddingOnAxis(padding, axis)
         }
+    }
 
-        val tempEngine = LayoutEngine(SchemaRegistry.default(), this)
-        val tempResults = tempEngine.calculateLayout(element, measureBounds)
-
-        val childBounds = element.children.mapNotNull { tempResults[it]?.bounds }
-        if (childBounds.isEmpty()) return 0f
-
-        return when (axis) {
-            Axis.HORIZONTAL -> {
-                val minX = childBounds.minOf { it.x }
-                val maxX = childBounds.maxOf { it.x + it.width }
-                maxX - minX
-            }
-            Axis.VERTICAL -> {
-                val minY = childBounds.minOf { it.y }
-                val maxY = childBounds.maxOf { it.y + it.height }
-                maxY - minY
+    /** Get a child's size on an axis: explicit anchor dimension, or recursive intrinsic measurement. */
+    private fun childSizeOnAxis(
+        child: UIElement, anchor: com.hyve.ui.core.domain.anchor.AnchorValue?,
+        axis: Axis, crossAxisSize: Float
+    ): Float {
+        // Check for explicit size in anchor
+        val dim = if (axis == Axis.HORIZONTAL) anchor?.width else anchor?.height
+        if (dim != null) {
+            return when (dim) {
+                is com.hyve.ui.core.domain.anchor.AnchorDimension.Absolute -> dim.pixels
+                is com.hyve.ui.core.domain.anchor.AnchorDimension.Relative -> dim.ratio * crossAxisSize
             }
         }
+        // Check for FlexWeight — flex children don't contribute fixed intrinsic size
+        val flex = (child.getProperty("FlexWeight") as? PropertyValue.Number)?.value?.toFloat() ?: 0f
+        if (flex > 0f) return 0f
+        // Recurse into content measurement
+        return measureIntrinsicSize(child, axis, crossAxisSize)
+    }
+
+    /** Extract flow-direction margins as deltas. */
+    private fun childFlowMargins(
+        anchor: com.hyve.ui.core.domain.anchor.AnchorValue?, axis: Axis
+    ): Pair<Float, Float> {
+        if (anchor == null) return 0f to 0f
+        val (beforeDim, afterDim) = if (axis == Axis.HORIZONTAL) {
+            anchor.left to anchor.right
+        } else {
+            anchor.top to anchor.bottom
+        }
+        return marginDelta(beforeDim) to marginDelta(afterDim)
+    }
+
+    private fun marginDelta(dim: com.hyve.ui.core.domain.anchor.AnchorDimension?): Float = when (dim) {
+        is com.hyve.ui.core.domain.anchor.AnchorDimension.Absolute -> dim.pixels
+        is com.hyve.ui.core.domain.anchor.AnchorDimension.Relative -> 0f // relative margins need parent size, skip
+        null -> 0f
+    }
+
+    private fun resolveLayoutMode(element: UIElement): String? {
+        (element.getProperty("LayoutMode") as? PropertyValue.Text)?.let { return it.value }
+        val styleTuple = resolveStyleToTuple(element.getProperty("Style"))
+        return (styleTuple?.values?.get("LayoutMode") as? PropertyValue.Text)?.value
+    }
+
+    private fun resolveProperty(element: UIElement, name: String): PropertyValue? {
+        element.getProperty(name)?.let { return it }
+        val styleTuple = resolveStyleToTuple(element.getProperty("Style"))
+        return styleTuple?.values?.get(name)
+    }
+
+    private data class PaddingVals(val left: Float, val right: Float, val top: Float, val bottom: Float)
+
+    private fun readPaddingValues(element: UIElement): PaddingVals {
+        val padding = resolveStyleToTuple(resolveProperty(element, "Padding")) ?: return PaddingVals(0f, 0f, 0f, 0f)
+        val values = padding.values
+        fun f(key: String): Float? = values.entries.find { it.key.equals(key, ignoreCase = true) }
+            ?.value?.let { (it as? PropertyValue.Number)?.value?.toFloat() }
+        val full = f("Full")
+        if (full != null) return PaddingVals(full, full, full, full)
+        val h = f("Horizontal") ?: 0f
+        val v = f("Vertical") ?: 0f
+        return PaddingVals(f("Left") ?: h, f("Right") ?: h, f("Top") ?: v, f("Bottom") ?: v)
+    }
+
+    private fun paddingOnAxis(p: PaddingVals, axis: Axis): Float = when (axis) {
+        Axis.HORIZONTAL -> p.left + p.right
+        Axis.VERTICAL -> p.top + p.bottom
+    }
+
+    companion object {
+        private val HORIZONTAL_FLOW_MODES = setOf(
+            "Left", "Center", "Right", "CenterMiddle", "LeftScrolling", "RightScrolling"
+        )
+        private val VERTICAL_FLOW_MODES = setOf(
+            "Top", "Middle", "Bottom", "MiddleCenter", "TopScrolling", "BottomScrolling"
+        )
     }
 
     private fun measureLabel(element: UIElement, axis: Axis, crossAxisSize: Float): Float {
