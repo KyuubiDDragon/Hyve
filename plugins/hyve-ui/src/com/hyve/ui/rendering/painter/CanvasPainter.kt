@@ -3471,38 +3471,36 @@ class CanvasPainter(
         val slotBgTexture = if (slotBgTexturePath != null) getOrLoadTexture(slotBgTexturePath) else null
         val slotIconSizeCanvas = (element.getProperty("SlotIconSize") as? PropertyValue.Number)?.value?.toFloat()
             ?: (gridStyle?.get("SlotIconSize") as? PropertyValue.Number)?.value?.toFloat() ?: 0f
-        val paddingCanvas = 0f
-
         // Convert to screen coordinates
         val slotSize = slotSizeCanvas * zoom
         val slotSpacing = slotSpacingCanvas * zoom
-        val padding = paddingCanvas * zoom
-
-        val availableWidth = width - (2 * padding)
-        val availableHeight = height - (2 * padding)
 
         // If too small for even one slot, render as single slot
-        if (availableWidth < slotSize || availableHeight < slotSize) {
-            drawRoundRect(color = slotBgColor, topLeft = position, size = Size(width, height), cornerRadius = CornerRadius(4f * zoom))
-            drawRoundRect(color = slotBorderColor, topLeft = position, size = Size(width, height), cornerRadius = CornerRadius(4f * zoom), style = Stroke(width = 1f))
+        if (width < slotSize || height < slotSize) {
+            drawRect(color = slotBgColor, topLeft = position, size = Size(width, height))
             return
         }
 
-        val fittingSlotsPerRow = if (slotSize + slotSpacing > 0) {
-            ((availableWidth + slotSpacing) / (slotSize + slotSpacing)).toInt().coerceAtLeast(1)
+        // Compute slot counts from UNZOOMED game-pixel values to avoid
+        // floating-point rounding glitches at certain zoom levels.
+        val availableWidthCanvas = width / zoom
+        val availableHeightCanvas = height / zoom
+
+        val fittingSlotsPerRow = if (slotSizeCanvas + slotSpacingCanvas > 0) {
+            ((availableWidthCanvas + slotSpacingCanvas) / (slotSizeCanvas + slotSpacingCanvas)).toInt().coerceAtLeast(1)
         } else 1
         val actualSlotsPerRow = minOf(slotsPerRow, fittingSlotsPerRow)
 
-        val numRows = if (slotSize + slotSpacing > 0) {
-            ((availableHeight + slotSpacing) / (slotSize + slotSpacing)).toInt().coerceAtLeast(1)
+        val numRows = if (slotSizeCanvas + slotSpacingCanvas > 0) {
+            ((availableHeightCanvas + slotSpacingCanvas) / (slotSizeCanvas + slotSpacingCanvas)).toInt().coerceAtLeast(1)
         } else 1
 
         // Cap total rendered slots at 100
         val totalSlots = (actualSlotsPerRow * numRows).coerceAtMost(100)
         val cappedRows = (totalSlots + actualSlotsPerRow - 1) / actualSlotsPerRow
 
-        val startX = position.x + padding
-        val startY = position.y + padding
+        val startX = position.x
+        val startY = position.y
 
         for (row in 0 until cappedRows) {
             val slotsInRow = if (row == cappedRows - 1) totalSlots - row * actualSlotsPerRow else actualSlotsPerRow
@@ -3520,32 +3518,17 @@ class CanvasPainter(
                         dstSize = IntSize(slotSize.toInt(), slotSize.toInt())
                     )
                 } else {
-                    drawRoundRect(
+                    // Square slots matching in-game appearance
+                    drawRect(
                         color = slotBgColor,
                         topLeft = Offset(slotX, slotY),
-                        size = Size(slotSize, slotSize),
-                        cornerRadius = CornerRadius(4f * zoom)
+                        size = Size(slotSize, slotSize)
                     )
-                    drawRoundRect(
+                    drawRect(
                         color = slotBorderColor,
                         topLeft = Offset(slotX, slotY),
                         size = Size(slotSize, slotSize),
-                        cornerRadius = CornerRadius(4f * zoom),
                         style = Stroke(width = 1f)
-                    )
-                }
-
-                // Draw icon placeholder if SlotIconSize is set
-                if (slotIconSizeCanvas > 0f) {
-                    val iconSize = slotIconSizeCanvas * zoom
-                    val iconX = slotX + (slotSize - iconSize) / 2
-                    val iconY = slotY + (slotSize - iconSize) / 2
-                    drawRoundRect(
-                        color = slotBorderColor.copy(alpha = 0.3f),
-                        topLeft = Offset(iconX, iconY),
-                        size = Size(iconSize, iconSize),
-                        cornerRadius = CornerRadius(2f * zoom),
-                        style = Stroke(width = 0.5f)
                     )
                 }
             }
