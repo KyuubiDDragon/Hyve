@@ -209,38 +209,52 @@ class ImportResolver(
     }
 
     /**
-     * Scan sibling .ui files in the same directory and merge their
+     * Scan sibling .ui files and same-name subdirectory files, merging their
      * templates/variables into the given scope. Uses resolveAndParse for
      * caching and transitive import resolution.
      *
-     * - Only immediate siblings (not subdirectories)
+     * For a primary file like Common.ui, scans:
+     * 1. Sibling .ui files in the same directory (e.g., Sounds.ui)
+     * 2. .ui files in the same-name subdirectory (e.g., Common/Container.ui)
+     *    This implements the "package entry point" pattern where Common.ui
+     *    serves as entry point for the Common/ directory.
+     *
      * - Primary file's definitions take priority (already in scope)
-     * - Among siblings, first-encountered-wins (alphabetical order)
+     * - Among scanned files, first-encountered-wins (alphabetical order)
      */
     private fun mergeSiblingDefinitions(primaryFile: Path, primaryScope: VariableScope) {
         val parentDir = primaryFile.parent ?: return
         val primaryNormalized = primaryFile.toAbsolutePath().normalize()
 
+        // Collect all directories to scan: parent dir + same-name subdirectory
+        val dirsToScan = mutableListOf(parentDir)
+        val packageDir = parentDir.resolve(primaryFile.toFile().nameWithoutExtension)
+        if (packageDir.toFile().isDirectory) {
+            dirsToScan.add(packageDir)
+        }
+
         try {
-            val siblings = parentDir.toFile().listFiles { f ->
-                f.isFile && f.extension.equals("ui", ignoreCase = true) &&
-                    f.toPath().toAbsolutePath().normalize() != primaryNormalized
-            }?.sortedBy { it.name } ?: return
+            for (dir in dirsToScan) {
+                val uiFiles = dir.toFile().listFiles { f ->
+                    f.isFile && f.extension.equals("ui", ignoreCase = true) &&
+                        f.toPath().toAbsolutePath().normalize() != primaryNormalized
+                }?.sortedBy { it.name } ?: continue
 
-            for (siblingFile in siblings) {
-                val siblingPath = siblingFile.toPath()
+                for (siblingFile in uiFiles) {
+                    val siblingPath = siblingFile.toPath()
 
-                val siblingResult = resolveAndParse(siblingPath, siblingFile.nameWithoutExtension)
-                if (siblingResult is ImportResult.Success) {
-                    val siblingScope = siblingResult.scope
-                    for ((name, def) in siblingScope.getLocalTemplates()) {
-                        if (primaryScope.getTemplate(name) == null) {
-                            primaryScope.defineTemplate(name, def)
+                    val siblingResult = resolveAndParse(siblingPath, siblingFile.nameWithoutExtension)
+                    if (siblingResult is ImportResult.Success) {
+                        val siblingScope = siblingResult.scope
+                        for ((name, def) in siblingScope.getLocalTemplates()) {
+                            if (primaryScope.getTemplate(name) == null) {
+                                primaryScope.defineTemplate(name, def)
+                            }
                         }
-                    }
-                    for ((name, value) in siblingScope.getLocalVariables()) {
-                        if (primaryScope.getVariable(name) == null) {
-                            primaryScope.defineVariable(name, value)
+                        for ((name, value) in siblingScope.getLocalVariables()) {
+                            if (primaryScope.getVariable(name) == null) {
+                                primaryScope.defineVariable(name, value)
+                            }
                         }
                     }
                 }
