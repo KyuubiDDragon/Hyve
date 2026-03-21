@@ -432,7 +432,24 @@ class VariableAwareParser private constructor(
         // references like @TitleHeight inside Anchor tuples stay as Style references.
         // Evaluate them now using the scope (which includes the template source file's
         // variables via the merged scope created in expandVariableRefElement).
-        val templateEvaluator = ExpressionEvaluator(scope) { /* suppress warnings during template eval */ }
+        // Register @-prefixed template properties as scope variables so children
+        // can reference them. E.g., @CloseButton = false on @DecoratedContainer
+        // makes Visible: @CloseButton resolve to false on the CloseButton child.
+        val templateChildScope = scope.createChildScope("templateVars")
+        for ((key, value) in template.properties) {
+            val keyStr = key.value
+            if (keyStr.startsWith("@")) {
+                templateChildScope.defineVariable(keyStr.removePrefix("@"), value)
+            }
+        }
+        // Also register instance overrides (instance @vars take precedence)
+        for (entry in instance.properties.entries()) {
+            val keyStr = entry.key.value
+            if (keyStr.startsWith("@")) {
+                templateChildScope.defineVariable(keyStr.removePrefix("@"), entry.value)
+            }
+        }
+        val templateEvaluator = ExpressionEvaluator(templateChildScope) { /* suppress warnings during template eval */ }
 
         // 1. Determine the concrete element type with abstraction mapping
         val concreteType = mapAbstractType(template.elementType ?: "Group", template.properties)
