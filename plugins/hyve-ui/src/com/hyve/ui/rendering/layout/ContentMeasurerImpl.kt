@@ -28,7 +28,9 @@ class ContentMeasurerImpl(
         val typeName = element.type.value.lowercase()
         return when {
             typeName == "label" || typeName == "hotkeylabel" -> measureLabel(element, axis, crossAxisSize)
-            element.children.isNotEmpty() -> measureContainer(element, axis, crossAxisSize)
+            // Container measurement disabled: the "unconstrained space" approach fails
+            // when children fill parent on the measured axis (returns 100000px instead of
+            // intrinsic size). Unsized containers fall back to implicit flex for now.
             else -> 0f
         }
     }
