@@ -1,6 +1,8 @@
 package com.hyve.ui.services.assets
 
 import androidx.compose.ui.text.font.FontFamily
+import java.io.File
+import java.nio.file.Files
 
 /**
  * Loads Hytale game fonts from Assets.zip and provides FontFamily objects
@@ -11,6 +13,52 @@ import androidx.compose.ui.text.font.FontFamily
 class GameFontLoader(private val assetLoader: AssetLoader) {
 
     private val fontFamilyCache = mutableMapOf<String, FontFamily>()
+
+    /** Temp files holding extracted .ttf bytes; kept alive for the FontFamily lifetime. */
+    private val tempFontFiles = mutableMapOf<String, File>()
+
+    /**
+     * Get a Compose FontFamily for a game font name.
+     * Loads the .ttf from Assets.zip on first access, caches for reuse.
+     */
+    suspend fun getFontFamily(fontName: String, bold: Boolean = false): FontFamily {
+        val ttfFilename = resolveTtfFilename(fontName, bold)
+        fontFamilyCache[ttfFilename]?.let { return it }
+
+        val zipPath = fontZipPath(ttfFilename)
+        val bytes = assetLoader.readBytes(zipPath)
+        val family = if (bytes != null) {
+            try {
+                val tempFile = Files.createTempFile("hyve-font-", "-$ttfFilename").toFile()
+                tempFile.deleteOnExit()
+                tempFile.writeBytes(bytes)
+                tempFontFiles[ttfFilename] = tempFile
+                FontFamily(androidx.compose.ui.text.platform.Font(tempFile))
+            } catch (e: Exception) {
+                fallbackFontFamily(fontName)
+            }
+        } else {
+            fallbackFontFamily(fontName)
+        }
+
+        fontFamilyCache[ttfFilename] = family
+        return family
+    }
+
+    /**
+     * Synchronous cache lookup for pre-warmed fonts.
+     * Returns null if the font hasn't been loaded yet.
+     */
+    fun getCachedFontFamily(fontName: String, bold: Boolean = false): FontFamily? {
+        val ttfFilename = resolveTtfFilename(fontName, bold)
+        return fontFamilyCache[ttfFilename]
+    }
+
+    private fun fallbackFontFamily(fontName: String): FontFamily = when (fontName.lowercase()) {
+        "secondary" -> FontFamily.Serif
+        "monospace" -> FontFamily.Monospace
+        else -> FontFamily.SansSerif
+    }
 
     companion object {
         private const val FONT_PATH_PREFIX = "Client/Data/Shared/Fonts/"
