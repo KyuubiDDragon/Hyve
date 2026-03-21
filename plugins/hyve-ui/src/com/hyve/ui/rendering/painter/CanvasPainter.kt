@@ -3486,16 +3486,18 @@ class CanvasPainter(
 
         // Compute slot counts from UNZOOMED game-pixel values to avoid
         // floating-point rounding glitches at certain zoom levels.
-        val availableWidthCanvas = width / zoom
-        val availableHeightCanvas = height / zoom
+        // Round to nearest int to eliminate float drift from zoom * unzoom.
+        val availableWidthCanvas = Math.round(width / zoom).toFloat()
+        val availableHeightCanvas = Math.round(height / zoom).toFloat()
+        val cellStride = slotSizeCanvas + slotSpacingCanvas
 
-        val fittingSlotsPerRow = if (slotSizeCanvas + slotSpacingCanvas > 0) {
-            ((availableWidthCanvas + slotSpacingCanvas) / (slotSizeCanvas + slotSpacingCanvas)).toInt().coerceAtLeast(1)
+        val fittingSlotsPerRow = if (cellStride > 0) {
+            ((availableWidthCanvas + slotSpacingCanvas) / cellStride).toInt().coerceAtLeast(1)
         } else 1
         val actualSlotsPerRow = minOf(slotsPerRow, fittingSlotsPerRow)
 
-        val numRows = if (slotSizeCanvas + slotSpacingCanvas > 0) {
-            ((availableHeightCanvas + slotSpacingCanvas) / (slotSizeCanvas + slotSpacingCanvas)).toInt().coerceAtLeast(1)
+        val numRows = if (cellStride > 0) {
+            ((availableHeightCanvas + slotSpacingCanvas) / cellStride).toInt().coerceAtLeast(1)
         } else 1
 
         // Cap total rendered slots at 100
