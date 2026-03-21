@@ -189,6 +189,7 @@ class AssetLoader(
                     }
                 }
 
+                LOG.warn("Texture not found: $normalizedPath (tried ZIP + Client folder)")
                 failedMutex.withLock { failedPaths.add(normalizedPath) }
                 return@withContext null
             }
@@ -203,7 +204,8 @@ class AssetLoader(
             }
 
             bitmap
-        } catch (_: Exception) {
+        } catch (e: Exception) {
+            LOG.warn("Texture load failed: $normalizedPath", e)
             failedMutex.withLock { failedPaths.add(normalizedPath) }
             null
         }
