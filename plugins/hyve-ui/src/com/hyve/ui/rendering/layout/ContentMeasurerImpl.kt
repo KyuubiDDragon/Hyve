@@ -29,9 +29,16 @@ class ContentMeasurerImpl(
         return when {
             typeName == "label" || typeName == "hotkeylabel" -> measureLabel(element, axis, crossAxisSize)
             typeName == "itemgrid" -> measureItemGrid(element, axis)
+            typeName in INPUT_ELEMENT_TYPES -> measureInputElement(element, axis)
             element.children.isNotEmpty() -> measureContainer(element, axis, crossAxisSize)
             else -> 0f
         }
+    }
+
+    /** Input elements have default intrinsic heights matching the game's UI conventions. */
+    private fun measureInputElement(element: UIElement, axis: Axis): Float {
+        if (axis == Axis.VERTICAL) return DEFAULT_INPUT_HEIGHT
+        return 0f // Width is typically explicit via Anchor
     }
 
     /** Measure an ItemGrid's intrinsic size from SlotsPerRow, SlotSize, SlotSpacing. */
@@ -175,6 +182,19 @@ class ContentMeasurerImpl(
         private val VERTICAL_FLOW_MODES = setOf(
             "Top", "Middle", "Bottom", "MiddleCenter", "TopScrolling", "BottomScrolling"
         )
+
+        /** Element types with default intrinsic heights (input controls). */
+        private val INPUT_ELEMENT_TYPES = setOf(
+            "numberfield", "textfield", "compacttextfield",
+            "dropdown", "checkbox", "slider",
+            "slidernumberfield", "floatslidernumberfield",
+            "codeeditor", "multilinetextfield",
+            "colorpicker", "colorpickerdropdown",
+            "blockselector", "floatslider"
+        )
+
+        /** Default height for input elements (matches game's typical input field height). */
+        private const val DEFAULT_INPUT_HEIGHT = 25f
     }
 
     private fun measureLabel(element: UIElement, axis: Axis, crossAxisSize: Float): Float {
