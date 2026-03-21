@@ -28,8 +28,24 @@ class ContentMeasurerImpl(
         val typeName = element.type.value.lowercase()
         return when {
             typeName == "label" || typeName == "hotkeylabel" -> measureLabel(element, axis, crossAxisSize)
+            typeName == "itemgrid" -> measureItemGrid(element, axis)
             element.children.isNotEmpty() -> measureContainer(element, axis, crossAxisSize)
             else -> 0f
+        }
+    }
+
+    /** Measure an ItemGrid's intrinsic size from SlotsPerRow, SlotSize, SlotSpacing. */
+    private fun measureItemGrid(element: UIElement, axis: Axis): Float {
+        val styleTuple = resolveStyleToTuple(element.getProperty("Style"))
+        val style = styleTuple?.values
+
+        val slotSize = (style?.get("SlotSize") as? PropertyValue.Number)?.value?.toFloat() ?: 72f
+        val slotSpacing = (style?.get("SlotSpacing") as? PropertyValue.Number)?.value?.toFloat() ?: 4f
+        val slotsPerRow = (element.getProperty("SlotsPerRow") as? PropertyValue.Number)?.value?.toInt() ?: 4
+
+        return when (axis) {
+            Axis.HORIZONTAL -> slotsPerRow * slotSize + (slotsPerRow - 1).coerceAtLeast(0) * slotSpacing
+            Axis.VERTICAL -> 0f // Row count depends on runtime slot data — can't measure
         }
     }
 
