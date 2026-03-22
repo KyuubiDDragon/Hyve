@@ -3,7 +3,7 @@
   <name>Hyve</name>
   <vendor url="https://hyve.dev">Hyve</vendor>
   <category>Hyve</category>
-  <version>1.0.1</version>
+  <version>1.1.0</version>
 
   <description><![CDATA[
     <p>
@@ -20,6 +20,30 @@
   <idea-version since-build="253"/>
 
   <change-notes><![CDATA[
+    <b>1.1.0</b>
+    <ul>
+      <li><b>Decompiled sources syntax highlighting</b> — registers a library provider so
+          decompiled Hytale game sources get full Java syntax highlighting, navigation,
+          and code completion in the editor.</li>
+      <li><b>UI Editor — layout engine overhaul</b> — unified flow layout matching Hytale's
+          Center/Middle/Right/Bottom modes, anchor-as-margin semantics, cross-axis centering,
+          and bottom-up intrinsic container measurement.</li>
+      <li><b>UI Editor — game font rendering</b> — loads .ttf fonts from Assets.zip with
+          FontFamily caching; labels, buttons, and input fields render with the correct
+          game typeface.</li>
+      <li><b>UI Editor — template &amp; import resolution</b> — imports resolve from Assets.zip
+          (full authored sources with all templates), sibling .ui file scanning, and
+          same-name subdirectory package entry point pattern.</li>
+      <li><b>UI Editor — ItemGrid rendering</b> — intrinsic width from SlotsPerRow/SlotSize,
+          game-accurate slot colors, square slots, zoom-stable row count.</li>
+      <li><b>UI Editor — nine-patch &amp; painting fixes</b> — integer rounding for nine-patch
+          slicing, anchor property merging, negative padding clamping, input field text
+          padding/centering, NumberField background rendering.</li>
+      <li><b>Show hidden elements toggle</b> — toolbar button to render game-hidden elements
+          at reduced opacity for design inspection.</li>
+      <li><b>Knowledge base library refresh</b> — library roots refresh after indexing and
+          when the active Hytale version changes.</li>
+    </ul>
     <b>1.0.0</b> — Initial marketplace release combining Hyve Common, UI Editor,
     Prefab Editor, Mod Wizard, and Knowledge Base.
   ]]></change-notes>
