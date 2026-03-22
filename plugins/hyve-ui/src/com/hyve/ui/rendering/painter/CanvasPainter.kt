@@ -249,39 +249,56 @@ private fun DrawScope.drawNinePatch(
     dstWidth: Float, dstHeight: Float,
     horizontalBorder: Float, verticalBorder: Float
 ) {
-    val srcWidth = image.width.toFloat()
-    val srcHeight = image.height.toFloat()
+    val srcW = image.width.toFloat()
+    val srcH = image.height.toFloat()
+    fun r(v: Float) = kotlin.math.round(v).toInt()
 
     // Guard: if destination is too small for borders, fall back to simple stretch
     if (dstWidth < 2 * horizontalBorder || dstHeight < 2 * verticalBorder) {
-        drawImage(image, dstOffset = IntOffset(dstX.toInt(), dstY.toInt()),
-            dstSize = IntSize(dstWidth.toInt(), dstHeight.toInt()))
+        drawImage(image, dstOffset = IntOffset(r(dstX), r(dstY)),
+            dstSize = IntSize(r(dstWidth).coerceAtLeast(1), r(dstHeight).coerceAtLeast(1)))
         return
     }
 
-    val hB = horizontalBorder.coerceIn(0f, srcWidth / 2f)
-    val vB = verticalBorder.coerceIn(0f, srcHeight / 2f)
-    val cW = (dstWidth - 2 * hB).coerceAtLeast(0f)
-    val cH = (dstHeight - 2 * vB).coerceAtLeast(0f)
-    val sCW = (srcWidth - 2 * hB).coerceAtLeast(0f)
-    val sCH = (srcHeight - 2 * vB).coerceAtLeast(0f)
+    val hB = horizontalBorder.coerceIn(0f, minOf(srcW / 2f, dstWidth / 2f))
+    val vB = verticalBorder.coerceIn(0f, minOf(srcH / 2f, dstHeight / 2f))
 
-    val hI = hB.toInt(); val vI = vB.toInt()
-    val sW = srcWidth.toInt(); val sH = srcHeight.toInt()
-    val dX = dstX.toInt(); val dY = dstY.toInt()
+    // Source slice boundaries (texture pixels, integer)
+    val sL = r(hB)
+    val sT = r(vB)
+    val sR = r(srcW - hB)
+    val sB = r(srcH - vB)
+    val sW = image.width
+    val sH = image.height
+
+    // Destination slice boundaries — compute integers from shared anchor points
+    // so adjacent slices share exact edges with no gaps
+    val dL = r(dstX)
+    val dT = r(dstY)
+    val dR = r(dstX + dstWidth)
+    val dB = r(dstY + dstHeight)
+    val dLI = r(dstX + hB)            // inner left
+    val dTI = r(dstY + vB)            // inner top
+    val dRI = r(dstX + dstWidth - hB)  // inner right
+    val dBI = r(dstY + dstHeight - vB) // inner bottom
+
+    fun slice(sx: Int, sy: Int, sw: Int, sh: Int, dx: Int, dy: Int, dw: Int, dh: Int) {
+        if (sw <= 0 || sh <= 0 || dw <= 0 || dh <= 0) return
+        drawImage(image, IntOffset(sx, sy), IntSize(sw, sh), IntOffset(dx, dy), IntSize(dw, dh))
+    }
 
     // Top row
-    drawImage(image, IntOffset(0, 0), IntSize(hI, vI), IntOffset(dX, dY), IntSize(hI, vI))
-    drawImage(image, IntOffset(hI, 0), IntSize(sCW.toInt(), vI), IntOffset(dX + hI, dY), IntSize(cW.toInt(), vI))
-    drawImage(image, IntOffset(sW - hI, 0), IntSize(hI, vI), IntOffset((dstX + dstWidth - hB).toInt(), dY), IntSize(hI, vI))
+    slice(0,  0,  sL,      sT,      dL,  dT,  dLI - dL,  dTI - dT)
+    slice(sL, 0,  sR - sL, sT,      dLI, dT,  dRI - dLI, dTI - dT)
+    slice(sR, 0,  sW - sR, sT,      dRI, dT,  dR - dRI,  dTI - dT)
     // Middle row
-    drawImage(image, IntOffset(0, vI), IntSize(hI, sCH.toInt()), IntOffset(dX, dY + vI), IntSize(hI, cH.toInt()))
-    drawImage(image, IntOffset(hI, vI), IntSize(sCW.toInt(), sCH.toInt()), IntOffset(dX + hI, dY + vI), IntSize(cW.toInt(), cH.toInt()))
-    drawImage(image, IntOffset(sW - hI, vI), IntSize(hI, sCH.toInt()), IntOffset((dstX + dstWidth - hB).toInt(), dY + vI), IntSize(hI, cH.toInt()))
+    slice(0,  sT, sL,      sB - sT, dL,  dTI, dLI - dL,  dBI - dTI)
+    slice(sL, sT, sR - sL, sB - sT, dLI, dTI, dRI - dLI, dBI - dTI)
+    slice(sR, sT, sW - sR, sB - sT, dRI, dTI, dR - dRI,  dBI - dTI)
     // Bottom row
-    drawImage(image, IntOffset(0, sH - vI), IntSize(hI, vI), IntOffset(dX, (dstY + dstHeight - vB).toInt()), IntSize(hI, vI))
-    drawImage(image, IntOffset(hI, sH - vI), IntSize(sCW.toInt(), vI), IntOffset(dX + hI, (dstY + dstHeight - vB).toInt()), IntSize(cW.toInt(), vI))
-    drawImage(image, IntOffset(sW - hI, sH - vI), IntSize(hI, vI), IntOffset((dstX + dstWidth - hB).toInt(), (dstY + dstHeight - vB).toInt()), IntSize(hI, vI))
+    slice(0,  sB, sL,      sH - sB, dL,  dBI, dLI - dL,  dB - dBI)
+    slice(sL, sB, sR - sL, sH - sB, dLI, dBI, dRI - dLI, dB - dBI)
+    slice(sR, sB, sW - sR, sH - sB, dRI, dBI, dR - dRI,  dB - dBI)
 }
 
 /**
@@ -1538,8 +1555,8 @@ class CanvasPainter(
             ?: (labelStyle?.get("Alignment") as? PropertyValue.Text)?.value ?: "Center"
         val vAlign = (labelStyle?.get("VerticalAlignment") as? PropertyValue.Text)?.value ?: "Center"
 
-        // Draw text
-        var text = (element.getProperty("Text") as? PropertyValue.Text)?.value ?: "Button"
+        // Draw text — skip entirely when no Text property (e.g. icon-only buttons from templates)
+        var text = (element.getProperty("Text") as? PropertyValue.Text)?.value ?: return
         if (renderUppercase) text = text.uppercase()
 
         val textStyle = TextStyle(
@@ -1880,11 +1897,20 @@ class CanvasPainter(
             fontStyle = if (renderItalic) FontStyle.Italic else FontStyle.Normal
         )
 
-        val textPos = position + Offset(4f * zoom, 4f * zoom)
+        // Read horizontal padding for text inset
+        val paddingTuple = resolveStyleToTuple(element.getProperty("Padding"))
+        val hPad = (paddingTuple?.get("Horizontal") as? PropertyValue.Number)?.value?.toFloat()
+        val leftPad = (paddingTuple?.get("Left") as? PropertyValue.Number)?.value?.toFloat()
+            ?: hPad ?: 4f
+        val textX = position.x + leftPad * zoom
 
         // Show placeholder text when main text is empty
-        val rawDisplayText = if (text.isEmpty() && textKey == "Text") {
-            element.textProperty("PlaceholderText", "")
+        val rawDisplayText = if (text.isEmpty()) {
+            when (textKey) {
+                "Text" -> element.textProperty("PlaceholderText", "")
+                "Value" -> element.textProperty("PlaceholderText", "0")
+                else -> ""
+            }
         } else text
 
         // Apply PasswordChar masking
@@ -1894,7 +1920,9 @@ class CanvasPainter(
 
         if (displayText.isNotEmpty()) {
             val textLayout = measureTextCached(displayText, textStyle)
-            drawText(textLayout, color = textColor, topLeft = textPos)
+            // Vertically center text within the field
+            val textY = position.y + (height - textLayout.size.height) / 2f
+            drawText(textLayout, color = textColor, topLeft = Offset(textX, textY))
         }
     }
 
@@ -3079,9 +3107,50 @@ class CanvasPainter(
 
         val showButtons = element.booleanProperty("ShowButtons", false)
         val buttonAreaWidth = if (showButtons) 16f * zoom else 0f
+        val fieldWidth = width - buttonAreaWidth
+
+        // Draw Background from element property (nine-patch, color, etc.)
+        var backgroundDrawn = false
+        val bgProp = element.getProperty("Background")
+        val bgTuple = resolveStyleToTuple(bgProp)
+        if (bgTuple != null) {
+            val texPath = (bgTuple.get("TexturePath") as? PropertyValue.Text)?.value
+                ?: (bgTuple.get("TexturePath") as? PropertyValue.ImagePath)?.path
+            val border = (bgTuple.get("Border") as? PropertyValue.Number)?.value?.toFloat() ?: 0f
+            val hBorder = (bgTuple.get("HorizontalBorder") as? PropertyValue.Number)?.value?.toFloat()
+            val vBorder = (bgTuple.get("VerticalBorder") as? PropertyValue.Number)?.value?.toFloat()
+
+            if (texPath != null) {
+                val bgTexture = getOrLoadTexture(texPath)
+                if (bgTexture != null && (border > 0f || hBorder != null || vBorder != null)) {
+                    drawNinePatch(
+                        image = bgTexture,
+                        dstX = position.x, dstY = position.y,
+                        dstWidth = fieldWidth, dstHeight = height,
+                        horizontalBorder = (hBorder ?: border) * zoom,
+                        verticalBorder = (vBorder ?: border) * zoom
+                    )
+                    backgroundDrawn = true
+                } else if (bgTexture != null) {
+                    drawImage(
+                        image = bgTexture,
+                        dstOffset = IntOffset(position.x.toInt(), position.y.toInt()),
+                        dstSize = IntSize(fieldWidth.toInt(), height.toInt())
+                    )
+                    backgroundDrawn = true
+                }
+            } else {
+                val bgColor = bgTuple.get("Color")?.let { colorFromValue(it, Color.Transparent) }
+                if (bgColor != null && bgColor != Color.Transparent) {
+                    drawRoundRect(color = bgColor, topLeft = position, size = Size(fieldWidth, height),
+                        cornerRadius = CornerRadius(2f * zoom))
+                    backgroundDrawn = true
+                }
+            }
+        }
 
         // Draw the TextField core (shrunk if buttons shown)
-        drawTextFieldCore(element, position, width - buttonAreaWidth, height, state, textKey = "Value")
+        drawTextFieldCore(element, position, fieldWidth, height, state, textKey = "Value", skipBackground = backgroundDrawn)
 
         // Up/down buttons (decorative)
         if (showButtons && buttonAreaWidth > 4f) {

@@ -74,27 +74,37 @@ class ImportResolver(
             // resolve the import relative to the document to get the intended target path, then
             // match progressively longer suffixes of that path against each search path.
             if (result is ImportResult.FileNotFound && searchPaths.isNotEmpty()) {
-                // The primary resolution tells us the intended target (e.g. .../Common/Common.ui)
-                // even though the file doesn't exist at that location.
-                val primaryResolved = resolvedPath
+                // Build candidate resolved paths to try against search paths.
+                // The primary resolution (e.g. .../Common/Common.ui) may not match the
+                // actual file location in the search path (e.g. Common/UI/Custom/Common.ui).
+                // Also try the import filename in the importing file's own directory,
+                // which gives a longer suffix for more precise matching.
+                // The same-directory path is tried FIRST because it has more path components,
+                // producing more specific suffix matches (e.g. Common/UI/Custom/Common.ui
+                // vs Common/Common.ui).
+                val candidatePaths = mutableListOf<Path>()
+                val importFileName = Path.of(importPath).fileName
+                if (importFileName != null) {
+                    val sameDir = documentPath.parent?.resolve(importFileName)?.normalize()
+                    if (sameDir != null && sameDir != resolvedPath) {
+                        candidatePaths.add(sameDir)
+                    }
+                }
+                candidatePaths.add(resolvedPath)
 
-                outer@ for (searchPath in searchPaths) {
-                    // Try progressively longer suffixes of the resolved target path against
-                    // the search path, most specific first. For example, for a resolved path
-                    // ending in .../Common/Common.ui:
-                    //   suffixLen=2: Common/Common.ui  → searchPath/Common/Common.ui ✓
-                    //   suffixLen=1: Common.ui          → searchPath/Common.ui
-                    val nameCount = primaryResolved.nameCount
-                    for (suffixLen in minOf(nameCount, 10) downTo 1) {
-                        val suffix = primaryResolved.subpath(nameCount - suffixLen, nameCount)
-                        val candidate = searchPath.resolve(suffix).normalize()
-                        // Safety: ensure the resolved candidate stays within the search path
-                        if (candidate.startsWith(searchPath) && candidate.exists()) {
-                            result = resolveAndParse(candidate, aliasName)
-                            if (result is ImportResult.Success) {
-                                resolvedViaSearchPath = true
-                                resolvedFilePath = candidate
-                                break@outer
+                outer@ for (candidatePath in candidatePaths) {
+                    for (searchPath in searchPaths) {
+                        val nameCount = candidatePath.nameCount
+                        for (suffixLen in minOf(nameCount, 10) downTo 1) {
+                            val suffix = candidatePath.subpath(nameCount - suffixLen, nameCount)
+                            val candidate = searchPath.resolve(suffix).normalize()
+                            if (candidate.startsWith(searchPath) && candidate.exists()) {
+                                result = resolveAndParse(candidate, aliasName)
+                                if (result is ImportResult.Success) {
+                                    resolvedViaSearchPath = true
+                                    resolvedFilePath = candidate
+                                    break@outer
+                                }
                             }
                         }
                     }

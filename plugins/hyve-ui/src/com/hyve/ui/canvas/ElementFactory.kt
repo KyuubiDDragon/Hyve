@@ -29,7 +29,7 @@ class ElementFactory {
      */
     fun generateUniqueId(typeName: String): ElementId {
         elementCounter++
-        return ElementId("${typeName}_$elementCounter")
+        return ElementId("${typeName}$elementCounter")
     }
 
     /**

@@ -462,9 +462,36 @@ class VariableAwareParser private constructor(
             mergedProps[key] = templateEvaluator.evaluate(value)
         }
 
-        // Overlay instance properties (instance wins, skip internal markers)
+        // Overlay instance properties (instance wins, skip internal markers).
+        // For Anchor properties, merge fields instead of replacing — instance fields
+        // overlay template fields so that e.g. Anchor: (Width: 75) on the instance
+        // preserves Height: 38 from the template's evaluated Anchor.
         for (entry in instance.properties.entries()) {
-            mergedProps[entry.key] = entry.value
+            val key = entry.key
+            if (key.value == "Anchor" && mergedProps.containsKey(key)) {
+                val templateAnchor = mergedProps[key]
+                val instanceAnchor = entry.value
+                if (templateAnchor is PropertyValue.Tuple && instanceAnchor is PropertyValue.Tuple) {
+                    val merged = LinkedHashMap(templateAnchor.values)
+                    merged.putAll(instanceAnchor.values)
+                    mergedProps[key] = PropertyValue.Tuple(merged)
+                    continue
+                }
+                if (templateAnchor is PropertyValue.Anchor && instanceAnchor is PropertyValue.Tuple) {
+                    // Convert template anchor to tuple, merge, keep as tuple (layout engine handles both)
+                    val tFields = mutableMapOf<String, PropertyValue>()
+                    templateAnchor.anchor.left?.let { tFields["Left"] = anchorDimToValue(it) }
+                    templateAnchor.anchor.top?.let { tFields["Top"] = anchorDimToValue(it) }
+                    templateAnchor.anchor.right?.let { tFields["Right"] = anchorDimToValue(it) }
+                    templateAnchor.anchor.bottom?.let { tFields["Bottom"] = anchorDimToValue(it) }
+                    templateAnchor.anchor.width?.let { tFields["Width"] = anchorDimToValue(it) }
+                    templateAnchor.anchor.height?.let { tFields["Height"] = anchorDimToValue(it) }
+                    tFields.putAll(instanceAnchor.values)
+                    mergedProps[key] = PropertyValue.Tuple(tFields)
+                    continue
+                }
+            }
+            mergedProps[key] = entry.value
         }
 
         // 3. Build children by merging template children with instance overrides
@@ -574,6 +601,11 @@ class VariableAwareParser private constructor(
      * Apply abstraction mapping to a template's element type.
      * Mirrors UIParser.applyAbstractionMapping.
      */
+    private fun anchorDimToValue(dim: AnchorDimension): PropertyValue = when (dim) {
+        is AnchorDimension.Absolute -> PropertyValue.Number(dim.pixels.toDouble())
+        is AnchorDimension.Relative -> PropertyValue.Number(dim.ratio.toDouble())
+    }
+
     private fun mapAbstractType(rawType: String, properties: Map<PropertyName, PropertyValue>): String {
         val mapped = when (rawType) {
             "TextButton" -> "Button"

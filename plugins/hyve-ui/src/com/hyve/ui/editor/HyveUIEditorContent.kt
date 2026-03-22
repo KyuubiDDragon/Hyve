@@ -1,6 +1,8 @@
 // Copyright 2026 Hyve. All rights reserved.
 package com.hyve.ui.editor
 
+import java.util.zip.ZipFile
+
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -382,8 +384,14 @@ private fun EditorMainContent(
             // Parse resolved document (VariableAwareParser resolves all references)
             // Fallback to raw document on failure (DL-008)
             val resolvedDoc = try {
-                // Build import search paths: vanilla Interface dir as fallback for $Common etc.
+                // Build import search paths: Assets.zip UI cache (preferred) + vanilla Interface dir
                 val importSearchPaths = buildList {
+                    // Assets.zip contains the full authored .ui source files with all templates.
+                    // The Interface dir has a compiled/flattened version missing some templates
+                    // (e.g. @NumberField, @TextField). Prefer Assets.zip content when available.
+                    getAssetsUiCachePath()?.let { cachePath ->
+                        if (cachePath.toFile().isDirectory) add(cachePath)
+                    }
                     deps.assetSettings.getInterfaceFolderPath()?.let { interfacePath ->
                         if (interfacePath.toFile().isDirectory) add(interfacePath)
                     }
@@ -882,5 +890,45 @@ private fun CollapsedSidebarStub(
             style = TextStyle(fontSize = 8.sp)
         )
     }
+}
+
+/**
+ * Extract .ui files from Assets.zip to a cache directory for import resolution.
+ * The Interface directory contains compiled/flattened versions missing template definitions
+ * (e.g. @NumberField, @TextField). Assets.zip has the full authored sources with all templates.
+ */
+private fun getAssetsUiCachePath(): java.nio.file.Path? {
+    val assetsZipPath = AssetSettings.getAssetsZipPath() ?: return null
+    val zipFile = assetsZipPath.toFile()
+    if (!zipFile.exists() || !zipFile.canRead()) return null
+
+    val cacheDir = java.nio.file.Path.of(System.getProperty("user.home"), ".hyve", "ui-import-cache")
+    val markerFile = cacheDir.resolve(".extracted").toFile()
+
+    // Skip extraction if cache already exists and ZIP hasn't changed
+    if (markerFile.exists()) {
+        val cachedTimestamp = markerFile.readText().trim().toLongOrNull() ?: 0L
+        if (cachedTimestamp == zipFile.lastModified()) return cacheDir
+    }
+
+    try {
+        ZipFile(zipFile).use { zip ->
+            for (entry in zip.entries()) {
+                if (entry.isDirectory) continue
+                if (!entry.name.endsWith(".ui", ignoreCase = true)) continue
+                val outFile = cacheDir.resolve(entry.name).toFile()
+                outFile.parentFile?.mkdirs()
+                zip.getInputStream(entry).use { input ->
+                    outFile.outputStream().use { output -> input.copyTo(output) }
+                }
+            }
+        }
+        markerFile.parentFile?.mkdirs()
+        markerFile.writeText(zipFile.lastModified().toString())
+    } catch (_: Exception) {
+        return null
+    }
+
+    return cacheDir
 }
 

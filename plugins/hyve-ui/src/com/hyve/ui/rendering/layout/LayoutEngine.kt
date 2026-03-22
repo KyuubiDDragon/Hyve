@@ -61,11 +61,18 @@ private fun readPadding(element: UIElement): PaddingValues {
  * Apply padding to a Rect, shrinking the content area.
  */
 private fun Rect.inset(padding: PaddingValues): Rect {
+    // Negative padding values are clamped to 0. In Hytale they counteract parent
+    // template padding on a different element; within a single element's inset
+    // they should not expand the content area outward.
+    val l = padding.left.coerceAtLeast(0f)
+    val t = padding.top.coerceAtLeast(0f)
+    val r = padding.right.coerceAtLeast(0f)
+    val b = padding.bottom.coerceAtLeast(0f)
     return Rect(
-        x = x + padding.left,
-        y = y + padding.top,
-        width = (width - padding.left - padding.right).coerceAtLeast(0f),
-        height = (height - padding.top - padding.bottom).coerceAtLeast(0f)
+        x = x + l,
+        y = y + t,
+        width = (width - l - r).coerceAtLeast(0f),
+        height = (height - t - b).coerceAtLeast(0f)
     )
 }
 
@@ -357,10 +364,34 @@ class LayoutEngine(
             val crossBounds = AnchorCalculator.calculateBounds(crossAnchor, slotRect)
 
             // Compose final rect
-            val finalRect = if (isVertical) {
+            var finalRect = if (isVertical) {
                 Rect(crossBounds.x, slotRect.y, crossBounds.width, slotRect.height)
             } else {
                 Rect(slotRect.x, crossBounds.y, slotRect.width, crossBounds.height)
+            }
+
+            // For cross-axis centering: shrink-wrap children without explicit cross dimension
+            // so that Pass 3 can shift them to the center instead of them filling the parent
+            if (config.crossAlign == Alignment.CENTER) {
+                val hasCrossDim = if (isVertical) {
+                    childAnchor?.width != null || (childAnchor?.left != null && childAnchor?.right != null)
+                } else {
+                    childAnchor?.height != null || (childAnchor?.top != null && childAnchor?.bottom != null)
+                }
+                if (!hasCrossDim) {
+                    val crossAxis = if (isVertical) Axis.HORIZONTAL else Axis.VERTICAL
+                    val mainSize = if (isVertical) finalRect.height else finalRect.width
+                    val measured = contentMeasurer?.measureIntrinsicSize(child, crossAxis, mainSize)
+                    if (measured != null && measured > 0f) {
+                        val parentCross = if (isVertical) contentArea.width else contentArea.height
+                        val clamped = measured.coerceAtMost(parentCross)
+                        finalRect = if (isVertical) {
+                            Rect(contentArea.x, finalRect.y, clamped, finalRect.height)
+                        } else {
+                            Rect(finalRect.x, contentArea.y, finalRect.width, clamped)
+                        }
+                    }
+                }
             }
 
             // Apply MinWidth/MaxWidth constraints
