@@ -1025,7 +1025,7 @@ private fun exportMarkdown(project: Project, settings: KnowledgeSettings, diff: 
         file.parentFile?.mkdirs()
         FileWriter(file).use { it.write(markdown) }
         NotificationGroupManager.getInstance()
-            .getNotificationGroup("Hyve Knowledge")
+            .getNotificationGroup("KyuubiSoft Knowledge")
             .createNotification(
                 "Diff exported",
                 file.absolutePath,
@@ -1043,7 +1043,7 @@ private fun exportMarkdown(project: Project, settings: KnowledgeSettings, diff: 
             .notify(project)
     } catch (e: Exception) {
         NotificationGroupManager.getInstance()
-            .getNotificationGroup("Hyve Knowledge")
+            .getNotificationGroup("KyuubiSoft Knowledge")
             .createNotification(
                 "Export failed",
                 e.message ?: "Unknown error",

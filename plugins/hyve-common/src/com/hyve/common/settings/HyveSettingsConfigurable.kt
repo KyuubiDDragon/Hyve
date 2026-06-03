@@ -22,8 +22,8 @@ import java.awt.FlowLayout
 class HyveSettingsConfigurable : SearchableConfigurable {
 
     companion object {
-        const val ID = "hyve.settings"
-        const val DISPLAY_NAME = "Hyve"
+        const val ID = "kyuubisoft.settings"
+        const val DISPLAY_NAME = "KyuubiSoft Hytale UI"
     }
 
     private var mainPanel: JPanel? = null

@@ -222,7 +222,7 @@ class IndexerTask(
     override fun onSuccess() {
         val message = if (skipped) "No changes detected" else "$indexedCount methods indexed"
         NotificationGroupManager.getInstance()
-            .getNotificationGroup("Hyve Knowledge")
+            .getNotificationGroup("KyuubiSoft Knowledge")
             .createNotification(
                 "Code index: ${if (skipped) "up to date" else "built"}",
                 message,
@@ -234,7 +234,7 @@ class IndexerTask(
     override fun onThrowable(error: Throwable) {
         log.error("Index build failed", error)
         NotificationGroupManager.getInstance()
-            .getNotificationGroup("Hyve Knowledge")
+            .getNotificationGroup("KyuubiSoft Knowledge")
             .createNotification(
                 "Index build failed",
                 error.message ?: "Unknown error",

@@ -290,7 +290,7 @@ fun KnowledgeSearchPanel(project: Project) {
                                         }
                                         // Offline file not available — show sync hint
                                         NotificationGroupManager.getInstance()
-                                            .getNotificationGroup("Hyve Knowledge")
+                                            .getNotificationGroup("KyuubiSoft Knowledge")
                                             .createNotification(
                                                 "Sync documentation for full doc viewing",
                                                 "Use Tools > Sync Offline Documentation to enable full document preview.",

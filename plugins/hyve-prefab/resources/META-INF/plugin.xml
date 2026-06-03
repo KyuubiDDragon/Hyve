@@ -1,6 +1,6 @@
 <idea-plugin package="com.hyve.prefab">
   <id>com.hyve.prefab</id>
-  <name>Hyve Prefab Editor</name>
+  <name>KyuubiSoft Prefab Editor</name>
   <vendor url="https://hyve.dev">Hyve</vendor>
   <category>Hyve</category>
 
@@ -43,7 +43,7 @@
         implementation="com.hyve.prefab.editor.PrefabEditorProvider"/>
 
     <notificationGroup
-        id="Hyve Prefab Editor"
+        id="KyuubiSoft Prefab Editor"
         displayType="BALLOON"
         isLogByDefault="true"/>
   </extensions>

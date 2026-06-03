@@ -1,6 +1,6 @@
 <idea-plugin package="com.hyve.npc">
   <id>com.hyve.npc</id>
-  <name>Hyve NPC Editor</name>
+  <name>KyuubiSoft NPC Editor</name>
   <vendor url="https://hyve.dev">Hyve</vendor>
   <category>Hyve</category>
 
@@ -16,7 +16,7 @@
 
   <extensions defaultExtensionNs="com.intellij">
     <notificationGroup
-        id="Hyve NPC Editor"
+        id="KyuubiSoft NPC Editor"
         displayType="BALLOON"
         isLogByDefault="true"/>
   </extensions>

@@ -37,7 +37,7 @@ class SyncDocsAction : AnAction(
                 when (result) {
                     is SyncResult.Success -> {
                         NotificationGroupManager.getInstance()
-                            .getNotificationGroup("Hyve Knowledge")
+                            .getNotificationGroup("KyuubiSoft Knowledge")
                             .createNotification(
                                 "Documentation Synced",
                                 "Downloaded ${result.downloaded} files (${result.total} total).",
@@ -47,7 +47,7 @@ class SyncDocsAction : AnAction(
                     }
                     is SyncResult.Error -> {
                         NotificationGroupManager.getInstance()
-                            .getNotificationGroup("Hyve Knowledge")
+                            .getNotificationGroup("KyuubiSoft Knowledge")
                             .createNotification(
                                 "Documentation Sync Failed",
                                 result.message,
@@ -57,7 +57,7 @@ class SyncDocsAction : AnAction(
                     }
                     is SyncResult.AlreadyRunning -> {
                         NotificationGroupManager.getInstance()
-                            .getNotificationGroup("Hyve Knowledge")
+                            .getNotificationGroup("KyuubiSoft Knowledge")
                             .createNotification(
                                 "Documentation Sync",
                                 "A sync is already in progress.",

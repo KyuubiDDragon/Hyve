@@ -1,12 +1,12 @@
 <idea-plugin package="com.hyve.mod">
   <id>com.hyve.mod</id>
-  <name>Hyve Mod</name>
+  <name>KyuubiSoft Mod</name>
   <vendor url="https://hyve.dev">Hyve</vendor>
   <category>Hyve</category>
 
   <description><![CDATA[
     <p>
-    Hyve Mod provides a New Project wizard for scaffolding Hytale mods.
+    KyuubiSoft Mod provides a New Project wizard for scaffolding Hytale mods.
     It generates a complete Gradle project with build files, run configuration,
     manifest, and main plugin class for both Java and Kotlin.
     </p>

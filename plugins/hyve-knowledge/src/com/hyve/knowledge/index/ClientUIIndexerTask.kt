@@ -254,7 +254,7 @@ class ClientUIIndexerTask(
     override fun onSuccess() {
         val message = if (skipped) "No changes detected" else "$indexedCount files indexed"
         NotificationGroupManager.getInstance()
-            .getNotificationGroup("Hyve Knowledge")
+            .getNotificationGroup("KyuubiSoft Knowledge")
             .createNotification(
                 "Client UI index: ${if (skipped) "up to date" else "built"}",
                 message,
@@ -266,7 +266,7 @@ class ClientUIIndexerTask(
     override fun onThrowable(error: Throwable) {
         log.error("Client UI index build failed", error)
         NotificationGroupManager.getInstance()
-            .getNotificationGroup("Hyve Knowledge")
+            .getNotificationGroup("KyuubiSoft Knowledge")
             .createNotification(
                 "Client UI index build failed",
                 error.message ?: "Unknown error",

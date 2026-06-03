@@ -23,7 +23,7 @@ import javax.swing.JComponent
 import javax.swing.JPasswordField
 
 /**
- * Parent configurable for Hyve Knowledge settings.
+ * Parent configurable for KyuubiSoft Knowledge settings.
  * Shows general settings (paths, auto-index) and hosts two child pages:
  * - Embedder (provider, models)
  * - Search (results per corpus, expansion)
@@ -31,7 +31,7 @@ import javax.swing.JPasswordField
 class KnowledgeSettingsConfigurable : SearchableConfigurable, Configurable.Composite {
 
     override fun getId(): String = "hyve.knowledge.settings"
-    override fun getDisplayName(): String = "Hyve Knowledge"
+    override fun getDisplayName(): String = "KyuubiSoft Knowledge"
 
     private val general = GeneralConfigurable()
 

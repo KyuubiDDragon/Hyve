@@ -272,7 +272,7 @@ class DocsIndexerTask(
     override fun onSuccess() {
         val message = if (skipped) "No changes detected" else "$indexedCount pages indexed"
         NotificationGroupManager.getInstance()
-            .getNotificationGroup("Hyve Knowledge")
+            .getNotificationGroup("KyuubiSoft Knowledge")
             .createNotification(
                 "Docs index: ${if (skipped) "up to date" else "built"}",
                 message,
@@ -284,7 +284,7 @@ class DocsIndexerTask(
     override fun onThrowable(error: Throwable) {
         log.error("Docs index build failed", error)
         NotificationGroupManager.getInstance()
-            .getNotificationGroup("Hyve Knowledge")
+            .getNotificationGroup("KyuubiSoft Knowledge")
             .createNotification(
                 "Docs index build failed",
                 error.message ?: "Unknown error",

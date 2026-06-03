@@ -39,7 +39,7 @@ class NpcRolesExtractTask(
         val type = if (result.errors.isEmpty()) NotificationType.INFORMATION else NotificationType.WARNING
 
         NotificationGroupManager.getInstance()
-            .getNotificationGroup("Hyve NPC Editor")
+            .getNotificationGroup("KyuubiSoft NPC Editor")
             .createNotification("NPC Roles Extraction", message, type)
             .notify(project)
 

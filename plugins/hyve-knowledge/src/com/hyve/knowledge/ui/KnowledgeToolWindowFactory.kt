@@ -55,7 +55,7 @@ class KnowledgeToolWindowFactory : SimpleHyveToolWindowFactory() {
             add(ActionManager.getInstance().getAction("HyveSyncOfflineDocs"))
             addSeparator()
             // Settings
-            add(object : DumbAwareAction("Hyve Knowledge Settings\u2026") {
+            add(object : DumbAwareAction("KyuubiSoft Knowledge Settings\u2026") {
                 override fun actionPerformed(e: AnActionEvent) {
                     ShowSettingsUtil.getInstance()
                         .showSettingsDialog(project, KnowledgeSettingsConfigurable::class.java)

@@ -7,8 +7,8 @@ plugins {
     alias(libs.plugins.intellij.platform)
 }
 
-group = "com.hyve"
-version = "1.1.0"
+group = "com.kyuubisoft.hytaleui"
+version = "1.2.0"
 
 repositories {
     mavenCentral()
@@ -168,10 +168,16 @@ kotlin {
 
 intellijPlatform {
     pluginConfiguration {
-        name = "Hyve"
+        name = "KyuubiSoft Hytale UI"
         ideaVersion {
             sinceBuild = "253"
-            untilBuild = provider { null }
+            // Bind to the IDE line we actually develop and verify against.
+            // Open-ended (`null`) compatibility makes Marketplace warn on
+            // every new IDE major and silently masks breakage on platforms
+            // we never tested. Bump explicitly when we re-verify against a
+            // new release. Currently covers 2025.3 (253) through 2026.1
+            // EAP (261) — the local dev install.
+            untilBuild = "261.*"
         }
     }
 

@@ -39,7 +39,7 @@ class ConfigureMcpAction : AnAction() {
         if (selectedClients.isEmpty()) {
             Messages.showInfoMessage(
                 "No clients selected. MCP config file was written to:\n${KnowledgeConfig.configFilePath().absolutePath}",
-                "Hyve Knowledge MCP",
+                "KyuubiSoft Knowledge MCP",
             )
             return
         }
@@ -58,7 +58,7 @@ class ConfigureMcpAction : AnAction() {
             "MCP server configured:\n\n${results.joinToString("\n")}\n\n" +
                 "Config: ${KnowledgeConfig.configFilePath().absolutePath}\n" +
                 "JAR: $jarPath",
-            "Hyve Knowledge MCP",
+            "KyuubiSoft Knowledge MCP",
         )
     }
 

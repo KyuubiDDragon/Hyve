@@ -113,7 +113,7 @@ class BlockbenchDownloadTask(
 
     override fun onSuccess() {
         NotificationGroupManager.getInstance()
-            .getNotificationGroup("Hyve Blockbench")
+            .getNotificationGroup("KyuubiSoft Blockbench")
             .createNotification(
                 "Blockbench Ready",
                 "Blockbench web editor has been downloaded. Reopen your model file to use the visual editor.",
@@ -126,7 +126,7 @@ class BlockbenchDownloadTask(
     override fun onThrowable(error: Throwable) {
         log.error("Blockbench download failed", error)
         NotificationGroupManager.getInstance()
-            .getNotificationGroup("Hyve Blockbench")
+            .getNotificationGroup("KyuubiSoft Blockbench")
             .createNotification(
                 "Blockbench Download Failed",
                 error.message ?: "Unknown error",

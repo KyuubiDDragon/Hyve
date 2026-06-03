@@ -35,7 +35,7 @@ class DecompileTask(
         val count = outputDir.walkTopDown().count { it.extension == "java" }
 
         NotificationGroupManager.getInstance()
-            .getNotificationGroup("Hyve Knowledge")
+            .getNotificationGroup("KyuubiSoft Knowledge")
             .createNotification(
                 "Decompilation complete",
                 "$count Java files written to ${outputDir.absolutePath}",
@@ -47,7 +47,7 @@ class DecompileTask(
     override fun onThrowable(error: Throwable) {
         log.error("Decompilation failed", error)
         NotificationGroupManager.getInstance()
-            .getNotificationGroup("Hyve Knowledge")
+            .getNotificationGroup("KyuubiSoft Knowledge")
             .createNotification(
                 "Decompilation failed",
                 error.message ?: "Unknown error",

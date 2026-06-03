@@ -216,7 +216,7 @@ class BuildAllIndexAction : AnAction() {
 
         override fun onSuccess() {
             NotificationGroupManager.getInstance()
-                .getNotificationGroup("Hyve Knowledge")
+                .getNotificationGroup("KyuubiSoft Knowledge")
                 .createNotification(
                     "All knowledge indices built",
                     results.joinToString("\n"),
@@ -249,7 +249,7 @@ class BuildAllIndexAction : AnAction() {
             for (sibling in unindexed) {
                 val info = sibling.versionInfo
                 NotificationGroupManager.getInstance()
-                    .getNotificationGroup("Hyve Knowledge")
+                    .getNotificationGroup("KyuubiSoft Knowledge")
                     .createNotification(
                         "${info.patchline} build detected",
                         "${info.displayName} is installed but not yet indexed.",
@@ -276,7 +276,7 @@ class BuildAllIndexAction : AnAction() {
         override fun onThrowable(error: Throwable) {
             log.error("Build all indices failed", error)
             NotificationGroupManager.getInstance()
-                .getNotificationGroup("Hyve Knowledge")
+                .getNotificationGroup("KyuubiSoft Knowledge")
                 .createNotification(
                     "Build all indices failed",
                     error.message ?: "Unknown error",
@@ -434,7 +434,7 @@ class BuildAllIndexAction : AnAction() {
 
         override fun onSuccess() {
             NotificationGroupManager.getInstance()
-                .getNotificationGroup("Hyve Knowledge")
+                .getNotificationGroup("KyuubiSoft Knowledge")
                 .createNotification(
                     "${siblingInfo.patchline} indices built",
                     results.joinToString("\n"),
@@ -446,7 +446,7 @@ class BuildAllIndexAction : AnAction() {
         override fun onThrowable(error: Throwable) {
             log.error("Sibling indexing failed for ${siblingInfo.displayName}", error)
             NotificationGroupManager.getInstance()
-                .getNotificationGroup("Hyve Knowledge")
+                .getNotificationGroup("KyuubiSoft Knowledge")
                 .createNotification(
                     "${siblingInfo.patchline} indexing failed",
                     error.message ?: "Unknown error",

@@ -87,7 +87,7 @@ fun DocsNavigationPanel(project: Project) {
             .fillMaxSize()
             .background(colors.midnight)
     ) {
-        // Toolbar: search only (language + sync moved to Settings > Hyve Knowledge)
+        // Toolbar: search only (language + sync moved to Settings > KyuubiSoft Knowledge)
         DocsToolbar(searchState = searchState)
 
         Divider(Orientation.Horizontal)

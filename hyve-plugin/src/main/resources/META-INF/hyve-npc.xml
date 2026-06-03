@@ -17,7 +17,7 @@
 
     <applicationConfigurable
         id="hyve.npc.settings"
-        parentId="hyve.settings"
+        parentId="kyuubisoft.settings"
         displayName="NPC"
         instance="com.hyve.npc.settings.NpcSettingsConfigurable"/>
   </extensions>

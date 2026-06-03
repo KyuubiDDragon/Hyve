@@ -69,7 +69,7 @@ class DiffTask(
     override fun onThrowable(error: Throwable) {
         log.error("Diff computation failed", error)
         NotificationGroupManager.getInstance()
-            .getNotificationGroup("Hyve Knowledge")
+            .getNotificationGroup("KyuubiSoft Knowledge")
             .createNotification(
                 "Version diff failed",
                 error.message ?: "Unknown error",

@@ -67,7 +67,7 @@ class HytaleKnowledgeServer(
         val done = kotlinx.coroutines.CompletableDeferred<Unit>()
         transport.onClose { done.complete(Unit) }
         server.createSession(transport)
-        System.err.println("[INFO] Hyve Knowledge MCP server running on stdio")
+        System.err.println("[INFO] KyuubiSoft Knowledge MCP server running on stdio")
         done.await()
     }
 

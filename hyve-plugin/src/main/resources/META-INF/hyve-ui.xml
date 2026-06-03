@@ -3,42 +3,67 @@
     <fileType
         name="Hytale UI"
         language="HytaleUI"
-        implementationClass="com.hyve.ui.HyveUIFileType"
+        implementationClass="com.kyuubisoft.hytaleui.KyuubiSoftHytaleUIFileType"
         fieldName="INSTANCE"
         extensions="ui"/>
 
     <fileEditorProvider
-        implementation="com.hyve.ui.editor.HyveUITextEditorWithPreviewProvider"/>
-
-    <projectService
-        serviceImplementation="com.hyve.ui.service.HyveUIProjectService"/>
+        implementation="com.kyuubisoft.hytaleui.editor.KyuubiSoftHytaleUITextEditorWithPreviewProvider"/>
 
     <notificationGroup
-        id="Hyve UI Editor"
+        id="KyuubiSoftHytaleUI"
         displayType="BALLOON"
         isLogByDefault="true"/>
 
     <lang.syntaxHighlighterFactory
         language="HytaleUI"
-        implementationClass="com.hyve.ui.highlight.HyveUISyntaxHighlighterFactory"/>
+        implementationClass="com.kyuubisoft.hytaleui.highlight.KyuubiSoftHytaleUISyntaxHighlighterFactory"/>
 
     <colorSettingsPage
-        implementation="com.hyve.ui.highlight.HyveUIColorSettingsPage"/>
+        implementation="com.kyuubisoft.hytaleui.highlight.KyuubiSoftHytaleUIColorSettingsPage"/>
 
     <lang.braceMatcher
         language="HytaleUI"
-        implementationClass="com.hyve.ui.highlight.HyveUIBraceMatcher"/>
+        implementationClass="com.kyuubisoft.hytaleui.highlight.KyuubiSoftHytaleUIBraceMatcher"/>
 
     <lang.commenter
         language="HytaleUI"
-        implementationClass="com.hyve.ui.highlight.HyveUICommenter"/>
+        implementationClass="com.kyuubisoft.hytaleui.highlight.KyuubiSoftHytaleUICommenter"/>
+
+    <!-- PSI / ParserDefinition. Phase E3 skeleton: backs every `.ui` file
+         with an IntelliJ PSI tree (flat, one-leaf-per-token for now) so
+         downstream IDE features (Find Usages, Rename, Goto-Declaration,
+         Structure View) can attach. The grammar grows in subsequent
+         phases; the registration boilerplate is in place from day one. -->
+    <lang.parserDefinition
+        language="HytaleUI"
+        implementationClass="com.kyuubisoft.hytaleui.psi.HytaleUIParserDefinition"/>
+
+    <!-- Live-template context for the Hytale UI snippets in
+         resources/liveTemplates/HytaleUI.xml. Without this the engine
+         shows the templates in every file regardless of language. -->
+    <defaultLiveTemplates file="/liveTemplates/HytaleUI.xml"/>
+    <liveTemplateContext
+        contextId="HYTALE_UI"
+        implementation="com.kyuubisoft.hytaleui.highlight.HytaleUITemplateContext"/>
+
+    <!--
+      Surface the Hytale-specific crash catalogue (HytalePitfallChecker) as
+      editor squigglies + Problems-panel entries. Runs off the EDT via
+      ExternalAnnotator. Catches the bugs that silently break the asset
+      loader with "Could not find document" — the largest single source of
+      modder lost time.
+    -->
+    <externalAnnotator
+        language="HytaleUI"
+        implementationClass="com.kyuubisoft.hytaleui.highlight.KyuubiSoftHytaleUIPitfallAnnotator"/>
   </extensions>
 
   <actions>
     <!-- New UI File — appears in right-click > New > Hytale -->
     <action
-        id="HyveUI.NewUIFile"
-        class="com.hyve.ui.actions.NewUIFileAction"
+        id="KyuubiSoftHytaleUI.NewUIFile"
+        class="com.kyuubisoft.hytaleui.actions.NewUIFileAction"
         text="UI File"
         description="Create a new Hytale UI file (.ui)"
         icon="AllIcons.FileTypes.Xml">
@@ -46,17 +71,41 @@
     </action>
 
     <action
-        id="HyveUI.OpenInVisualEditor"
-        class="com.hyve.ui.actions.OpenInVisualEditorAction"
+        id="KyuubiSoftHytaleUI.OpenInVisualEditor"
+        class="com.kyuubisoft.hytaleui.actions.OpenInVisualEditorAction"
         text="Open in Visual Editor"
         description="Open .ui file in visual editor">
       <add-to-group group-id="ProjectViewPopupMenu" anchor="after" relative-to-action="EditSource"/>
     </action>
+
+    <!-- "Mount Live": force-save current .ui so the server-side reload
+         plugin (kyuubisoft-hytale-reload) sees the asset change and
+         re-`show()`s every HUD tagged with this file's path. Available
+         from the project-view context menu and via Ctrl+Shift+M. -->
+    <action
+        id="KyuubiSoftHytaleUI.MountLive"
+        class="com.kyuubisoft.hytaleui.actions.MountLiveAction"
+        text="Mount Live (Push to Server)"
+        description="Save .ui and trigger client refresh via kyuubisoft-hytale-reload"
+        icon="AllIcons.Actions.Upload">
+      <add-to-group group-id="ProjectViewPopupMenu" anchor="after" relative-to-action="KyuubiSoftHytaleUI.OpenInVisualEditor"/>
+      <keyboard-shortcut keymap="$default" first-keystroke="ctrl shift M"/>
+    </action>
+
+    <!-- Customize KS-UI shortcuts: opens a Compose dialog backed by
+         HotkeysSettings (PersistentStateComponent at IDE level). Surfaces
+         conflict detection from Hotkeys.findConflicts(). Reachable via
+         Find Action. -->
+    <action
+        id="KyuubiSoftHytaleUI.OpenHotkeysSettings"
+        class="com.kyuubisoft.hytaleui.actions.OpenHotkeysSettingsAction"
+        text="Customize KyuubiSoftHytaleUI Shortcuts…"
+        description="Rebind editor shortcuts and review conflicts"/>
   </actions>
 
   <applicationListeners>
     <listener
-        class="com.hyve.ui.editor.HyveUIEditorSaveHandler"
+        class="com.kyuubisoft.hytaleui.editor.KyuubiSoftHytaleUIEditorSaveHandler"
         topic="com.intellij.openapi.fileEditor.FileDocumentManagerListener"/>
   </applicationListeners>
 </idea-plugin>

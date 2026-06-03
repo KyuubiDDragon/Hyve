@@ -32,7 +32,7 @@ import com.intellij.openapi.project.Project
  */
 object HyveNotifications {
 
-    private const val GROUP_ID = "Hyve Notifications"
+    private const val GROUP_ID = "KyuubiSoft Notifications"
 
     /**
      * Shows an information notification.
@@ -40,7 +40,7 @@ object HyveNotifications {
     fun info(
         project: Project?,
         content: String,
-        title: String = "Hyve",
+        title: String = "KyuubiSoft",
         configure: NotificationBuilder.() -> Unit = {},
     ) {
         notify(project, NotificationType.INFORMATION, title, content, configure)
@@ -52,7 +52,7 @@ object HyveNotifications {
     fun warning(
         project: Project?,
         content: String,
-        title: String = "Hyve",
+        title: String = "KyuubiSoft",
         configure: NotificationBuilder.() -> Unit = {},
     ) {
         notify(project, NotificationType.WARNING, title, content, configure)
@@ -64,7 +64,7 @@ object HyveNotifications {
     fun error(
         project: Project?,
         content: String,
-        title: String = "Hyve",
+        title: String = "KyuubiSoft",
         configure: NotificationBuilder.() -> Unit = {},
     ) {
         notify(project, NotificationType.ERROR, title, content, configure)

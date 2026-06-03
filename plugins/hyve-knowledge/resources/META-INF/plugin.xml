@@ -1,6 +1,6 @@
 <idea-plugin package="com.hyve.knowledge">
   <id>com.hyve.knowledge</id>
-  <name>Hyve Knowledge Base</name>
+  <name>KyuubiSoft Knowledge Base</name>
   <vendor url="https://hyve.dev">Hyve</vendor>
   <category>Hyve</category>
 
@@ -32,8 +32,8 @@
   <extensions defaultExtensionNs="com.intellij">
     <applicationConfigurable
         id="hyve.knowledge.settings"
-        parentId="hyve.settings"
-        displayName="Hyve Knowledge"
+        parentId="kyuubisoft.settings"
+        displayName="Knowledge Base"
         instance="com.hyve.knowledge.settings.KnowledgeSettingsConfigurable"/>
 
     <applicationConfigurable
@@ -54,7 +54,7 @@
     <toolWindow id="Hytale Knowledge" anchor="right" icon="AllIcons.Toolwindows.ToolWindowFind"
         factoryClass="com.hyve.knowledge.ui.KnowledgeToolWindowFactory"/>
 
-    <notificationGroup id="Hyve Knowledge" displayType="BALLOON" isLogByDefault="true"/>
+    <notificationGroup id="KyuubiSoft Knowledge" displayType="BALLOON" isLogByDefault="true"/>
 
     <additionalLibraryRootsProvider
         implementation="com.hyve.knowledge.bridge.DecompiledSourcesLibraryProvider"/>

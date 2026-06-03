@@ -1,0 +1,42 @@
+<templateSet group="HytaleUI">
+  <template name="group" value="Group #${ID} {&#10;  Anchor: (Full: 1);&#10;  ${END}&#10;};" description="Hytale UI: Group with full anchor" toReformat="false" toShortenFQNames="true">
+    <variable name="ID" expression="" defaultValue="&quot;MyGroup&quot;" alwaysStopAt="true" />
+    <context>
+      <option name="HYTALE_UI" value="true" />
+    </context>
+  </template>
+
+  <template name="label" value="Label #${ID} {&#10;  Anchor: (Left: 0, Top: 0, Width: 200, Height: 20);&#10;  Text: &quot;${TEXT}&quot;;&#10;  Style: (FontSize: 14);&#10;  ${END}&#10;};" description="Hytale UI: Label with explicit anchor" toReformat="false" toShortenFQNames="true">
+    <variable name="ID" expression="" defaultValue="&quot;Title&quot;" alwaysStopAt="true" />
+    <variable name="TEXT" expression="" defaultValue="&quot;Hello&quot;" alwaysStopAt="true" />
+    <context>
+      <option name="HYTALE_UI" value="true" />
+    </context>
+  </template>
+
+  <template name="cstyle" value="Style: (FontSize: ${SIZE}, TextColor: ${COLOR});${END}" description="Hytale UI: inline label style" toReformat="false" toShortenFQNames="true">
+    <variable name="SIZE" expression="" defaultValue="&quot;14&quot;" alwaysStopAt="true" />
+    <variable name="COLOR" expression="" defaultValue="&quot;#ffffff&quot;" alwaysStopAt="true" />
+    <context>
+      <option name="HYTALE_UI" value="true" />
+    </context>
+  </template>
+
+  <template name="anchor" value="Anchor: (Left: ${L}, Top: ${T}, Width: ${W}, Height: ${H});${END}" description="Hytale UI: explicit positional anchor" toReformat="false" toShortenFQNames="true">
+    <variable name="L" expression="" defaultValue="&quot;0&quot;" alwaysStopAt="true" />
+    <variable name="T" expression="" defaultValue="&quot;0&quot;" alwaysStopAt="true" />
+    <variable name="W" expression="" defaultValue="&quot;100&quot;" alwaysStopAt="true" />
+    <variable name="H" expression="" defaultValue="&quot;30&quot;" alwaysStopAt="true" />
+    <context>
+      <option name="HYTALE_UI" value="true" />
+    </context>
+  </template>
+
+  <template name="button" value="Button #${ID} {&#10;  Anchor: (Left: 0, Top: 0, Width: 120, Height: 32);&#10;  Style: $C.@DefaultButtonStyle;&#10;  Text: &quot;${TEXT}&quot;;&#10;  ${END}&#10;};" description="Hytale UI: default button using $C macro" toReformat="false" toShortenFQNames="true">
+    <variable name="ID" expression="" defaultValue="&quot;SubmitBtn&quot;" alwaysStopAt="true" />
+    <variable name="TEXT" expression="" defaultValue="&quot;Submit&quot;" alwaysStopAt="true" />
+    <context>
+      <option name="HYTALE_UI" value="true" />
+    </context>
+  </template>
+</templateSet>

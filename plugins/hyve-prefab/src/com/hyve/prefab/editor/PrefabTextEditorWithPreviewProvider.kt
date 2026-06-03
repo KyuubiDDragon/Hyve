@@ -28,7 +28,7 @@ class PrefabTextEditorWithPreviewProvider : TextEditorWithPreviewProvider(
         return TextEditorWithPreview(
             firstEditor,
             secondEditor,
-            "Hyve Prefab Editor",
+            "KyuubiSoft Prefab Editor",
             TextEditorWithPreview.Layout.SHOW_PREVIEW,
         )
     }

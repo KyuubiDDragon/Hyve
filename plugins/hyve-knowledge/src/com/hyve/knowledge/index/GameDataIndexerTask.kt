@@ -953,7 +953,7 @@ class GameDataIndexerTask(
     override fun onSuccess() {
         val message = if (skipped) "No changes detected" else "$indexedCount entries indexed"
         NotificationGroupManager.getInstance()
-            .getNotificationGroup("Hyve Knowledge")
+            .getNotificationGroup("KyuubiSoft Knowledge")
             .createNotification(
                 "Game data index: ${if (skipped) "up to date" else "built"}",
                 message,
@@ -965,7 +965,7 @@ class GameDataIndexerTask(
     override fun onThrowable(error: Throwable) {
         log.error("Game data index build failed", error)
         NotificationGroupManager.getInstance()
-            .getNotificationGroup("Hyve Knowledge")
+            .getNotificationGroup("KyuubiSoft Knowledge")
             .createNotification(
                 "Game data index build failed",
                 error.message ?: "Unknown error",

@@ -24,7 +24,7 @@ class NewNpcFileAction : HyveProjectAction(
     override fun performAction(project: Project, e: AnActionEvent) {
         val targetDir = getTargetDirectory(e) ?: run {
             NotificationGroupManager.getInstance()
-                .getNotificationGroup("Hyve NPC Editor")
+                .getNotificationGroup("KyuubiSoft NPC Editor")
                 .createNotification(
                     "NPC Roles",
                     "NPC roles directory is not configured. Configure it in Tools → Hyve → NPC.",
@@ -47,7 +47,7 @@ class NewNpcFileAction : HyveProjectAction(
                 file
             } catch (ex: Exception) {
                 NotificationGroupManager.getInstance()
-                    .getNotificationGroup("Hyve NPC Editor")
+                    .getNotificationGroup("KyuubiSoft NPC Editor")
                     .createNotification(
                         "NPC Roles",
                         "Failed to create file: ${ex.message}",

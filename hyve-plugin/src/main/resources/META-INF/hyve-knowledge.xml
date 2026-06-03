@@ -2,8 +2,8 @@
   <extensions defaultExtensionNs="com.intellij">
     <applicationConfigurable
         id="hyve.knowledge.settings"
-        parentId="hyve.settings"
-        displayName="Hyve Knowledge"
+        parentId="kyuubisoft.settings"
+        displayName="Knowledge Base"
         instance="com.hyve.knowledge.settings.KnowledgeSettingsConfigurable"/>
 
     <applicationConfigurable
@@ -36,7 +36,7 @@
     <editorNotificationProvider
         implementation="com.hyve.knowledge.docs.ui.DocsEditorNotificationProvider"/>
 
-    <notificationGroup id="Hyve Knowledge" displayType="BALLOON" isLogByDefault="true"/>
+    <notificationGroup id="KyuubiSoft Knowledge" displayType="BALLOON" isLogByDefault="true"/>
 
     <additionalLibraryRootsProvider
         implementation="com.hyve.knowledge.bridge.DecompiledSourcesLibraryProvider"/>

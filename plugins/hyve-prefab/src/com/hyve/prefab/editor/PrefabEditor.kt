@@ -59,7 +59,7 @@ class PrefabEditor(
         loadDocument()
     }
 
-    override fun getName(): String = "Hyve Prefab Editor"
+    override fun getName(): String = "KyuubiSoft Prefab Editor"
 
     override fun getComponent(): JComponent {
         splitter?.let { return it }
@@ -162,7 +162,7 @@ class PrefabEditor(
         } catch (e: Exception) {
             com.intellij.notification.Notifications.Bus.notify(
                 com.intellij.notification.Notification(
-                    "Hyve Prefab Editor",
+                    "KyuubiSoft Prefab Editor",
                     "Save Failed",
                     "Failed to save ${virtualFile.name}: ${e.message}",
                     com.intellij.notification.NotificationType.ERROR,

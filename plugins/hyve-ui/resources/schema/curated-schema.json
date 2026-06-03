@@ -37,9 +37,9 @@
         {"name": "TextColor", "type": "COLOR", "required": false, "occurrences": 107, "observedValues": []},
         {"name": "Padding", "type": "ANCHOR", "required": false, "occurrences": 98, "observedValues": []},
         {"name": "RenderBold", "type": "BOOLEAN", "required": false, "occurrences": 64, "observedValues": ["true", "false"]},
-        {"name": "VerticalAlignment", "type": "TEXT", "required": false, "occurrences": 60, "observedValues": ["Top", "Center", "Bottom"]},
+        {"name": "VerticalAlignment", "type": "TEXT", "required": false, "occurrences": 60, "observedValues": ["Start", "Center", "End"]},
         {"name": "FlexWeight", "type": "NUMBER", "required": false, "occurrences": 40, "observedValues": ["1"]},
-        {"name": "HorizontalAlignment", "type": "TEXT", "required": false, "occurrences": 38, "observedValues": ["Left", "Center", "Right"]},
+        {"name": "HorizontalAlignment", "type": "TEXT", "required": false, "occurrences": 38, "observedValues": ["Start", "Center", "End"]},
         {"name": "RenderUppercase", "type": "BOOLEAN", "required": false, "occurrences": 36, "observedValues": ["true", "false"]},
         {"name": "Visible", "type": "BOOLEAN", "required": false, "occurrences": 34, "observedValues": ["true", "false"]},
         {"name": "Background", "type": "TUPLE", "required": false, "occurrences": 32, "observedValues": []},
@@ -90,8 +90,8 @@
         {"name": "FlexWeight", "type": "NUMBER", "required": false, "occurrences": 5, "observedValues": ["1"]},
         {"name": "Visible", "type": "BOOLEAN", "required": false, "occurrences": 3, "observedValues": ["true", "false"]},
         {"name": "Wrap", "type": "BOOLEAN", "required": false, "occurrences": 3, "observedValues": ["true", "false"]},
-        {"name": "HorizontalAlignment", "type": "TEXT", "required": false, "occurrences": 3, "observedValues": ["Left", "Center", "Right"]},
-        {"name": "VerticalAlignment", "type": "TEXT", "required": false, "occurrences": 3, "observedValues": ["Top", "Center", "Bottom"]}
+        {"name": "HorizontalAlignment", "type": "TEXT", "required": false, "occurrences": 3, "observedValues": ["Start", "Center", "End"]},
+        {"name": "VerticalAlignment", "type": "TEXT", "required": false, "occurrences": 3, "observedValues": ["Start", "Center", "End"]}
       ]
     },
     {

@@ -56,7 +56,7 @@ class DocsSyncStartupActivity : ProjectActivity {
 
     private fun notify(project: Project, title: String, content: String, type: NotificationType) {
         NotificationGroupManager.getInstance()
-            .getNotificationGroup("Hyve Knowledge")
+            .getNotificationGroup("KyuubiSoft Knowledge")
             .createNotification(title, content, type)
             .notify(project)
     }

@@ -1,19 +1,24 @@
 <idea-plugin xmlns:xi="http://www.w3.org/2001/XInclude">
-  <id>com.hyve</id>
-  <name>Hyve</name>
-  <vendor url="https://hyve.dev">Hyve</vendor>
-  <category>Hyve</category>
-  <version>1.1.0</version>
+  <id>com.kyuubisoft.hytaleui</id>
+  <name>KyuubiSoft Hytale UI</name>
+  <vendor url="https://kyuubisoft.com">KyuubiSoft</vendor>
+  <category>KyuubiSoft</category>
+  <version>1.2.0</version>
 
   <description><![CDATA[
     <p>
-    <b>Hyve</b> — everything you need to build Hytale mods, right inside IntelliJ.
+    <b>KyuubiSoft Hytale UI</b> — everything you need to build Hytale mods, right inside IntelliJ.
+    Fork of the original Hyve plugin with the visual `.ui` editor rebuilt for
+    pre-release 2026.05.x: pitfall linter, zoom-to-cursor, rulers, custom guides,
+    smart-snap, project-wide ColorPicker, hot-reload, configurable hotkeys, and more.
     </p>
     <ul>
-      <li><b>UI Editor</b> — visual canvas for designing Hytale .ui interfaces</li>
+      <li><b>UI Editor</b> — visual canvas for designing Hytale .ui interfaces (Compose / Jewel)</li>
       <li><b>Prefab Editor</b> — structured editor for .prefab.json files (50 MB+)</li>
       <li><b>Mod Wizard</b> — New-Project scaffold for Java/Kotlin Hytale mods</li>
       <li><b>Knowledge Base</b> — decompile, index, and semantically search game code &amp; data</li>
+      <li><b>Mount Live</b> — Ctrl+Shift+M pushes .ui changes to a running Hytale server</li>
+      <li><b>Pitfall linter</b> — catches Hytale-specific crash patterns before the asset loader does</li>
     </ul>
   ]]></description>
 
@@ -59,7 +64,7 @@
 
   <!-- ── Resource bundles ── -->
   <resource-bundle>messages.HyveCommonBundle</resource-bundle>
-  <resource-bundle>messages.HyveUIBundle</resource-bundle>
+  <resource-bundle>messages.KyuubiSoftHytaleUIBundle</resource-bundle>
 
   <!-- ── Extension point from hyve-common ── -->
   <extensionPoints>
@@ -70,17 +75,17 @@
 
   <!-- ── Extensions from hyve-common (inline — small) ── -->
   <extensions defaultExtensionNs="com.intellij">
-    <notificationGroup id="Hyve Notifications"
+    <notificationGroup id="KyuubiSoft Notifications"
                        displayType="BALLOON"
                        isLogByDefault="true"/>
 
-    <!-- Prompt users to try Hyve Dark theme on first project open -->
+    <!-- Prompt users to try KyuubiSoft Dark theme on first project open -->
     <postStartupActivity implementation="com.hyve.common.startup.HyveThemeRecommendationActivity"/>
 
     <applicationConfigurable
-        id="hyve.settings"
+        id="kyuubisoft.settings"
         parentId="tools"
-        displayName="Hyve"
+        displayName="KyuubiSoft Hytale UI"
         instance="com.hyve.common.settings.HyveSettingsConfigurable"/>
 
     <!-- ── Hyve Dark Theme ── -->

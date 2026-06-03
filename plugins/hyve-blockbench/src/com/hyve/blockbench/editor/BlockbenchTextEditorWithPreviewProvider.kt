@@ -19,7 +19,7 @@ class BlockbenchTextEditorWithPreviewProvider : TextEditorWithPreviewProvider(
         return TextEditorWithPreview(
             firstEditor,
             secondEditor,
-            "Hyve Blockbench Editor",
+            "KyuubiSoft Blockbench Editor",
             TextEditorWithPreview.Layout.SHOW_PREVIEW,
         )
     }
